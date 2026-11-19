@@ -37,9 +37,10 @@ type ThreeWaysPopupCardProps = {
  * navigating. The whole card is the `DialogTrigger` (a real `<button>`, so Enter/Space and focus
  * return on close come from Radix). Dismissal on ×, outside click and Esc is Radix's default.
  *
- * LAUNCH SWITCH: when the directory / Events go live, replace this component at the call site in
+ * LAUNCH SWITCH: when Events go live, replace this component at the call site in
  * `ThreeWaysToStart.tsx` with a plain `<Link>` card to the real destination, and send the
- * launch email to signed-in users and applicants (not part of this edit).
+ * launch email to signed-in users and applicants (not part of this edit). The directory card
+ * ("Find a Mindsetter") already links to the catalog (18.11.2026).
  *
  * The built-in close button is swapped for a `DialogCloseButton` with an enlarged invisible hit
  * area (`after:-inset-1.5` → 44x44 around the 32px disc) so it is comfortable to tap on mobile.
