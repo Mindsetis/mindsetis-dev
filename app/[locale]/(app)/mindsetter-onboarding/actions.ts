@@ -21,6 +21,11 @@ import { requireUser } from '@/lib/auth/guards';
 import { isMindsetterAutoPublishEnabled } from '@/lib/config/mindsetter-publication';
 import { fetchLinkPreview, type LinkPreview } from '@/lib/link-preview';
 import { firstMissingMindsetterStep } from '@/lib/profile/completeness';
+import {
+  profileSubjectFields,
+  resolveProfileSubject,
+  writeMindsetterColumns,
+} from '@/lib/profile/edit-subject';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createServiceClient } from '@/lib/supabase/service';
 import { vmsg } from '@/lib/validation/messages';
@@ -118,20 +123,22 @@ async function advanceOnboardingStep(
   }
 }
 
-export const saveRoles = createAction(rolesStepSchema, async (input) => {
-  const user = await requireUser();
+export const saveRoles = createAction(rolesStepSchema.and(profileSubjectFields), async (input) => {
+  const subject = await resolveProfileSubject(input.targetUserId);
   const supabase = await createClient();
 
-  const { error: rolesError } = await supabase
-    .from('mindsetter_profiles')
-    .upsert({ id: user.id, roles: input.roles }, { onConflict: 'id' });
+  const { error: rolesError } = await writeMindsetterColumns(supabase, subject, {
+    roles: input.roles,
+  });
 
   if (rolesError) {
     console.error('[mindsetter-onboarding] roles upsert failed:', rolesError);
     throw new ActionError('internal_error', 'Could not save your roles. Please try again.');
   }
 
-  await advanceOnboardingStep(supabase, user.id, ROLES_STEP_ONBOARDING_STEP);
+  // The admin panel edits a finished profile — no wizard progress to advance there.
+  if (!subject.byAdmin)
+    await advanceOnboardingStep(supabase, subject.userId, ROLES_STEP_ONBOARDING_STEP);
 
   return { roles: input.roles };
 });
@@ -168,44 +175,51 @@ export const fetchRoleLinkPreview = createAction(
   },
 );
 
-export const saveSuperpowers = createAction(superpowersStepSchema, async (input) => {
-  const user = await requireUser();
+export const saveSuperpowers = createAction(
+  superpowersStepSchema.and(profileSubjectFields),
+  async (input) => {
+    const subject = await resolveProfileSubject(input.targetUserId);
+    const supabase = await createClient();
+
+    const { error: superpowersError } = await writeMindsetterColumns(supabase, subject, {
+      superpowers: input.superpowers,
+    });
+
+    if (superpowersError) {
+      console.error('[mindsetter-onboarding] superpowers upsert failed:', superpowersError);
+      throw new ActionError('internal_error', 'Could not save your superpowers. Please try again.');
+    }
+
+    // The admin panel edits a finished profile — no wizard progress to advance there.
+    if (!subject.byAdmin)
+      await advanceOnboardingStep(supabase, subject.userId, SUPERPOWERS_STEP_ONBOARDING_STEP);
+
+    return { superpowers: input.superpowers };
+  },
+);
+
+export const saveHelp = createAction(helpStepSchema.and(profileSubjectFields), async (input) => {
+  const subject = await resolveProfileSubject(input.targetUserId);
   const supabase = await createClient();
 
-  const { error: superpowersError } = await supabase
-    .from('mindsetter_profiles')
-    .upsert({ id: user.id, superpowers: input.superpowers }, { onConflict: 'id' });
-
-  if (superpowersError) {
-    console.error('[mindsetter-onboarding] superpowers upsert failed:', superpowersError);
-    throw new ActionError('internal_error', 'Could not save your superpowers. Please try again.');
-  }
-
-  await advanceOnboardingStep(supabase, user.id, SUPERPOWERS_STEP_ONBOARDING_STEP);
-
-  return { superpowers: input.superpowers };
-});
-
-export const saveHelp = createAction(helpStepSchema, async (input) => {
-  const user = await requireUser();
-  const supabase = await createClient();
-
-  const { error: helpError } = await supabase
-    .from('mindsetter_profiles')
-    .upsert({ id: user.id, help_with: input.expertise }, { onConflict: 'id' });
+  const { error: helpError } = await writeMindsetterColumns(supabase, subject, {
+    help_with: input.expertise,
+  });
 
   if (helpError) {
     console.error('[mindsetter-onboarding] help_with upsert failed:', helpError);
     throw new ActionError('internal_error', 'Could not save your expertise. Please try again.');
   }
 
-  await advanceOnboardingStep(supabase, user.id, HELP_STEP_ONBOARDING_STEP);
+  // The admin panel edits a finished profile — no wizard progress to advance there.
+  if (!subject.byAdmin)
+    await advanceOnboardingStep(supabase, subject.userId, HELP_STEP_ONBOARDING_STEP);
   // Help is the last REQUIRED step, so this is where the caller becomes a Mindsetter (Release 4
   // П1, owner's call 06.11.2026): the "Shine" picker and the blocks after it are optional, and
   // its new "See how looks my profile page" button must open a page that already exists. Before,
   // the promotion waited for `saveShine`, so leaving from that preview kept a finished caller a
   // Member.
-  await promoteIfCoreWizardDone(user.id);
+  if (!subject.byAdmin) await promoteIfCoreWizardDone(subject.userId);
 
   return { expertise: input.expertise };
 });
@@ -385,8 +399,8 @@ async function promoteIfCoreWizardDone(
 // same plain-RLS "caller owns their own row" reasoning as `saveRoles`/`saveSuperpowers`/`saveHelp`.
 // -----------------------------------------------------------------------------------------
 
-export const savePromo = createAction(promoStepSchema, async (input) => {
-  const user = await requireUser();
+export const savePromo = createAction(promoStepSchema.and(profileSubjectFields), async (input) => {
+  const subject = await resolveProfileSubject(input.targetUserId);
   const supabase = await createClient();
 
   // Link-only since 2026-08-05 — direct upload was removed, so there is no longer a Storage
@@ -402,7 +416,7 @@ export const savePromo = createAction(promoStepSchema, async (input) => {
 
   // Custom cover (Release 4 П7): only a path inside the caller's own folder is accepted.
   const thumbnailPath = input.thumbnailPath?.trim() || null;
-  if (thumbnailPath && !thumbnailPath.startsWith(`${user.id}/`)) {
+  if (thumbnailPath && !thumbnailPath.startsWith(`${subject.userId}/`)) {
     throw new ActionError('validation_error', 'Invalid photo.');
   }
 
@@ -410,7 +424,7 @@ export const savePromo = createAction(promoStepSchema, async (input) => {
   const { data: existing } = await supabase
     .from('mindsetter_profiles')
     .select('promo_video')
-    .eq('id', user.id)
+    .eq('id', subject.userId)
     .maybeSingle();
   const previousThumbnailPath = (
     existing?.promo_video as { thumbnailPath?: unknown } | null | undefined
@@ -418,19 +432,15 @@ export const savePromo = createAction(promoStepSchema, async (input) => {
 
   // Keys are only written when set, so a row without a cover keeps the old shape (absent =
   // none). `thumbnailUrl` = Vimeo's CDN cover; `thumbnailPath` = the member's own upload.
-  const { error } = await supabase.from('mindsetter_profiles').upsert(
-    {
-      id: user.id,
-      promo_video: {
-        youtube: input.youtube || null,
-        vimeo: input.vimeo || null,
-        orientation,
-        ...(thumbnailUrl ? { thumbnailUrl } : {}),
-        ...(thumbnailPath ? { thumbnailPath } : {}),
-      },
+  const { error } = await writeMindsetterColumns(supabase, subject, {
+    promo_video: {
+      youtube: input.youtube || null,
+      vimeo: input.vimeo || null,
+      orientation,
+      ...(thumbnailUrl ? { thumbnailUrl } : {}),
+      ...(thumbnailPath ? { thumbnailPath } : {}),
     },
-    { onConflict: 'id' },
-  );
+  });
 
   if (error) {
     console.error('[mindsetter-onboarding] promo_video upsert failed:', error);
@@ -442,7 +452,7 @@ export const savePromo = createAction(promoStepSchema, async (input) => {
   if (
     typeof previousThumbnailPath === 'string' &&
     previousThumbnailPath !== thumbnailPath &&
-    previousThumbnailPath.startsWith(`${user.id}/`) &&
+    previousThumbnailPath.startsWith(`${subject.userId}/`) &&
     PROMO_THUMBNAIL_PATH.test(previousThumbnailPath)
   ) {
     const { error: removeError } = await supabase.storage
@@ -493,9 +503,9 @@ async function detectPromoThumbnailType(file: File): Promise<DetectedImage | nul
  * (migration `20261106130000`).
  */
 export const uploadPromoThumbnail = createAction(
-  promoThumbnailUploadSchema,
+  promoThumbnailUploadSchema.and(profileSubjectFields),
   async (input) => {
-    const user = await requireUser();
+    const subject = await resolveProfileSubject(input.targetUserId);
     const supabase = await createClient();
 
     const detected = await detectPromoThumbnailType(input.thumbnail);
@@ -503,7 +513,7 @@ export const uploadPromoThumbnail = createAction(
 
     // The random part is alphanumeric only, so the name always matches `PROMO_THUMBNAIL_PATH`.
     const random = crypto.randomUUID().replaceAll('-', '').slice(0, 12);
-    const path = `${user.id}/promo-thumb-${Date.now()}-${random}.${detected.ext}`;
+    const path = `${subject.userId}/promo-thumb-${Date.now()}-${random}.${detected.ext}`;
     const { error: uploadError } = await supabase.storage
       .from('covers')
       .upload(path, input.thumbnail, { contentType: detected.mime });
@@ -532,46 +542,48 @@ export const uploadPromoThumbnail = createAction(
  * wants to) save. Scoped to the caller's own folder. Never used for the currently SAVED cover —
  * `savePromo` removes that one itself once the replacement/clear is persisted.
  */
-export const deletePromoThumbnail = createAction(promoThumbnailDeleteSchema, async (input) => {
-  const user = await requireUser();
-  const supabase = await createClient();
+export const deletePromoThumbnail = createAction(
+  promoThumbnailDeleteSchema.and(profileSubjectFields),
+  async (input) => {
+    const subject = await resolveProfileSubject(input.targetUserId);
+    const supabase = await createClient();
 
-  if (!input.path.startsWith(`${user.id}/`)) {
-    throw new ActionError('validation_error', 'Invalid photo.');
-  }
+    if (!input.path.startsWith(`${subject.userId}/`)) {
+      throw new ActionError('validation_error', 'Invalid photo.');
+    }
 
-  const { error } = await supabase.storage.from('covers').remove([input.path]);
-  if (error) {
-    console.error('[mindsetter-onboarding] promo thumbnail delete failed:', error);
-  }
+    const { error } = await supabase.storage.from('covers').remove([input.path]);
+    if (error) {
+      console.error('[mindsetter-onboarding] promo thumbnail delete failed:', error);
+    }
 
-  return {};
-});
+    return {};
+  },
+);
 
-export const saveVideoBlog = createAction(videoBlogStepSchema, async (input) => {
-  const user = await requireUser();
-  const supabase = await createClient();
+export const saveVideoBlog = createAction(
+  videoBlogStepSchema.and(profileSubjectFields),
+  async (input) => {
+    const subject = await resolveProfileSubject(input.targetUserId);
+    const supabase = await createClient();
 
-  const { error } = await supabase.from('mindsetter_profiles').upsert(
-    {
-      id: user.id,
+    const { error } = await writeMindsetterColumns(supabase, subject, {
       video_blog: {
         youtube: input.youtube || null,
         vimeo: input.vimeo || null,
         orientation: await resolveVideoOrientation(input.youtube, input.vimeo),
         allInterviews: input.allInterviews || null,
       },
-    },
-    { onConflict: 'id' },
-  );
+    });
 
-  if (error) {
-    console.error('[mindsetter-onboarding] video_blog upsert failed:', error);
-    throw new ActionError('internal_error', 'Could not save your video blog. Please try again.');
-  }
+    if (error) {
+      console.error('[mindsetter-onboarding] video_blog upsert failed:', error);
+      throw new ActionError('internal_error', 'Could not save your video blog. Please try again.');
+    }
 
-  return { ...input };
-});
+    return { ...input };
+  },
+);
 
 export const saveNumbers = createAction(numbersStepSchema, async (input) => {
   const user = await requireUser();
@@ -605,13 +617,11 @@ export const saveWins = createAction(winsStepSchema, async (input) => {
   return { wins: input.wins };
 });
 
-export const saveMyWay = createAction(myWayStepSchema, async (input) => {
-  const user = await requireUser();
+export const saveMyWay = createAction(myWayStepSchema.and(profileSubjectFields), async (input) => {
+  const subject = await resolveProfileSubject(input.targetUserId);
   const supabase = await createClient();
 
-  const { error } = await supabase
-    .from('mindsetter_profiles')
-    .upsert({ id: user.id, my_way: input.myWay }, { onConflict: 'id' });
+  const { error } = await writeMindsetterColumns(supabase, subject, { my_way: input.myWay });
 
   if (error) {
     console.error('[mindsetter-onboarding] my_way upsert failed:', error);
@@ -694,14 +704,14 @@ function extensionForReelLifeMimeType(mimeType: string): string {
  * immediately in `ReelLifeForm.tsx` without a full page reload.
  */
 export const uploadReelLifePhoto = createAction(
-  reelLifePhotoUploadSchema,
+  reelLifePhotoUploadSchema.and(profileSubjectFields),
   async (input) => {
-    const user = await requireUser();
+    const subject = await resolveProfileSubject(input.targetUserId);
     const supabase = await createClient();
 
     const { data: existing, error: listError } = await supabase.storage
       .from('reel-life')
-      .list(user.id, { limit: MAX_REEL_LIFE_PHOTOS + 1 });
+      .list(subject.userId, { limit: MAX_REEL_LIFE_PHOTOS + 1 });
 
     if (listError) {
       console.error('[mindsetter-onboarding] reel-life folder list failed:', listError);
@@ -715,7 +725,7 @@ export const uploadReelLifePhoto = createAction(
       );
     }
 
-    const path = `${user.id}/reel-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extensionForReelLifeMimeType(input.photo.type)}`;
+    const path = `${subject.userId}/reel-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extensionForReelLifeMimeType(input.photo.type)}`;
     const { error: uploadError } = await supabase.storage
       .from('reel-life')
       .upload(path, input.photo, { contentType: input.photo.type });
@@ -750,21 +760,24 @@ export const uploadReelLifePhoto = createAction(
  * the real source of truth for what's shown on the profile; an orphaned Storage object here
  * doesn't corrupt any user-visible state, just wastes a little Storage space.
  */
-export const deleteReelLifePhoto = createAction(reelLifePhotoDeleteSchema, async (input) => {
-  const user = await requireUser();
-  const supabase = await createClient();
+export const deleteReelLifePhoto = createAction(
+  reelLifePhotoDeleteSchema.and(profileSubjectFields),
+  async (input) => {
+    const subject = await resolveProfileSubject(input.targetUserId);
+    const supabase = await createClient();
 
-  if (!input.path.startsWith(`${user.id}/`)) {
-    throw new ActionError('validation_error', 'Invalid photo.');
-  }
+    if (!input.path.startsWith(`${subject.userId}/`)) {
+      throw new ActionError('validation_error', 'Invalid photo.');
+    }
 
-  const { error } = await supabase.storage.from('reel-life').remove([input.path]);
-  if (error) {
-    console.error('[mindsetter-onboarding] reel-life photo delete failed:', error);
-  }
+    const { error } = await supabase.storage.from('reel-life').remove([input.path]);
+    if (error) {
+      console.error('[mindsetter-onboarding] reel-life photo delete failed:', error);
+    }
 
-  return {};
-});
+    return {};
+  },
+);
 
 /**
  * Optional block "Reel Life" (onboarding doc section 7) — unlike `uploadReelLifePhoto` above,
@@ -773,26 +786,29 @@ export const deleteReelLifePhoto = createAction(reelLifePhotoDeleteSchema, async
  * (never trust client-supplied paths outright, even though Storage RLS already prevents
  * reading/deleting someone else's object) before writing.
  */
-export const saveReelLife = createAction(reelLifeStepSchema, async (input) => {
-  const user = await requireUser();
-  const supabase = await createClient();
+export const saveReelLife = createAction(
+  reelLifeStepSchema.and(profileSubjectFields),
+  async (input) => {
+    const subject = await resolveProfileSubject(input.targetUserId);
+    const supabase = await createClient();
 
-  const hasForeignPath = input.reelLife.some((path) => !path.startsWith(`${user.id}/`));
-  if (hasForeignPath) {
-    throw new ActionError('validation_error', 'Invalid photo.');
-  }
+    const hasForeignPath = input.reelLife.some((path) => !path.startsWith(`${subject.userId}/`));
+    if (hasForeignPath) {
+      throw new ActionError('validation_error', 'Invalid photo.');
+    }
 
-  // TODO confirm min-3 enforcement — the design's "Add at least 3 photos to activate this
-  // section" hint is informational only for MVP; any count from 0 up to MAX_REEL_LIFE_PHOTOS is
-  // accepted here (see `lib/validation/mindsetter.ts`'s "Reel Life" section header).
-  const { error } = await supabase
-    .from('mindsetter_profiles')
-    .upsert({ id: user.id, reel_life: input.reelLife }, { onConflict: 'id' });
+    // TODO confirm min-3 enforcement — the design's "Add at least 3 photos to activate this
+    // section" hint is informational only for MVP; any count from 0 up to MAX_REEL_LIFE_PHOTOS is
+    // accepted here (see `lib/validation/mindsetter.ts`'s "Reel Life" section header).
+    const { error } = await writeMindsetterColumns(supabase, subject, {
+      reel_life: input.reelLife,
+    });
 
-  if (error) {
-    console.error('[mindsetter-onboarding] reel_life upsert failed:', error);
-    throw new ActionError('internal_error', 'Could not save your photos. Please try again.');
-  }
+    if (error) {
+      console.error('[mindsetter-onboarding] reel_life upsert failed:', error);
+      throw new ActionError('internal_error', 'Could not save your photos. Please try again.');
+    }
 
-  return { reelLife: input.reelLife };
-});
+    return { reelLife: input.reelLife };
+  },
+);

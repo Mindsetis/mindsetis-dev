@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { QuestionFillIcon } from '@/components/icons/main-page-icons';
 import { Link } from '@/i18n/navigation';
+import { catalogHref } from '@/lib/catalog/params';
 import { cn } from '@/lib/utils';
 
 import { resolveBecomeMindsetterHref } from './become-mindsetter-href';
@@ -93,7 +94,7 @@ export async function ThreeWaysToStart() {
             'flex min-h-[180px] flex-col justify-between gap-12 rounded-lg p-4 md:min-h-[300px] md:rounded-3xl md:p-8',
             cardBackgroundStyles[index],
           );
-          // Phrasing content only (`span`s styled as blocks): cards 2 and 3 are `<button>`s, which
+          // Phrasing content only (`span`s styled as blocks): card 3 is a `<button>`, which
           // may not contain `div`/`h3`/`p` — and a heading inside a button is read as one label.
           const face = (
             <>
@@ -113,12 +114,14 @@ export async function ThreeWaysToStart() {
             </>
           );
 
-          // Card 1: a real link, destination computed on the server for this viewer.
-          if (index === 0) {
+          // Card 1: a real link, destination computed on the server for this viewer. Card 2 ("Find
+          // a Mindsetter"): the catalog's Mindsetters tab — a "coming soon" popup until the
+          // catalog existed (18.11.2026).
+          if (index === 0 || index === 1) {
             return (
               <Link
                 key={card.title}
-                href={becomeMindsetterHref}
+                href={index === 0 ? becomeMindsetterHref : catalogHref('mindsetters')}
                 className={cn(surface, CARD_INTERACTIVE_CLASSNAME)}
               >
                 {face}
@@ -126,16 +129,15 @@ export async function ThreeWaysToStart() {
             );
           }
 
-          // Cards 2 and 3: "coming soon" popups (client edit 03.11.2026). At launch swap them
-          // for plain links to the real directory / events pages (see `ThreeWaysPopupCard`).
-          const popup = index === 1 ? 'directory' : 'events';
+          // Card 3: "coming soon" popup (client edit 03.11.2026). At launch swap it for a plain
+          // link to the real events page (see `ThreeWaysPopupCard`).
           return (
             <ThreeWaysPopupCard
               key={card.title}
               className={surface}
-              title={tPopups(`${popup}.title`)}
-              body={tPopups(`${popup}.body`)}
-              extra={tPopups(isGuest ? `${popup}.guest` : `${popup}.signedIn`)}
+              title={tPopups('events.title')}
+              body={tPopups('events.body')}
+              extra={tPopups(isGuest ? 'events.guest' : 'events.signedIn')}
               isGuest={isGuest}
               gotItLabel={tPopups('gotIt')}
               applyLabel={tPopups('applyToJoin')}

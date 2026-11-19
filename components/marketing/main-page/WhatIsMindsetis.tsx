@@ -3,9 +3,10 @@ import { getTranslations } from 'next-intl/server';
 import { JoinIcon } from '@/components/icons/join-icon';
 import { QuestionFillIcon } from '@/components/icons/main-page-icons';
 import { Button } from '@/components/ui/button';
-import { NotYetAvailable } from '@/components/ui/not-yet-available';
 import { Link } from '@/i18n/navigation';
 import { resolveCtaState } from '@/lib/auth/cta-state';
+import { loadHomeBlocks } from '@/lib/home-content/load';
+import { toEmbedUrl, youtubeThumbnailUrl } from '@/lib/video-embed';
 
 import { WhatIsMindsetisVideo } from './WhatIsMindsetisVideo';
 
@@ -86,7 +87,8 @@ import { WhatIsMindsetisVideo } from './WhatIsMindsetisVideo';
  *   Same `lib/auth/cta-state.ts` state as the header, but not the same labels: a guest gets
  *   `Apply to Join` (as in the header); EVERY signed-in state — Member (either step), Mindsetter,
  *   Member mid-Mindsetter-onboarding — gets one button, `Meet People & Join Events` → the catalog
- *   `NotYetAvailable` popup, not the header's `Edit Profile` / `Upgrade` / `Create Event`. History:
+ *   (`/explore`; a "soon" popup until 16.11.2026), not the header's `Edit Profile` / `Upgrade` /
+ *   `Create Event`. History:
  *   Members got `Explore Mindsetis` (client request, 2026-09-29) while a Mindsetter still got
  *   `Create Event`, which only duplicated the header; "Правки 3.0" П7 (2026-10) unified both under
  *   the new label and left `Create Event` in the header alone. The fixed `lg:w-[302px]` width
@@ -98,6 +100,10 @@ import { WhatIsMindsetisVideo } from './WhatIsMindsetisVideo';
 export async function WhatIsMindsetis() {
   const t = await getTranslations('home.main.whatIsMindsetis');
   const tNav = await getTranslations('nav');
+  // Admin override of the video (YouTube/Vimeo link); none = the built-in promo file.
+  const customVideoUrl = (await loadHomeBlocks()).whatIsMindsetis?.videoUrl ?? null;
+  const embedUrl = toEmbedUrl(customVideoUrl);
+  const external = embedUrl ? { embedUrl, posterUrl: youtubeThumbnailUrl(customVideoUrl) } : null;
   const ctaState = await resolveCtaState();
 
   return (
@@ -129,7 +135,7 @@ export async function WhatIsMindsetis() {
           </div>
         </div>
 
-        <WhatIsMindsetisVideo watchLabel={t('watchLabel')} />
+        <WhatIsMindsetisVideo watchLabel={t('watchLabel')} external={external} />
 
         {ctaState === 'guest' ? (
           <Button
@@ -148,18 +154,16 @@ export async function WhatIsMindsetis() {
           // EVERY signed-in state (both Member states, a Mindsetter, a Member mid-way through the
           // Mindsetter onboarding) gets the same button: the point after the video is the
           // catalog (members, Mindsetters, events), and "Create Event" lives in the header only
-          // (client "Правки 3.0" П7, 2026-10). The catalog screen isn't built yet, so it opens
-          // the same "catalog is on the way" dialog as the hero's "Explore Community" until it
-          // is. Written as "not a guest" rather than a state list so a new signed-in `CtaState`
-          // lands here without touching this file.
-          <NotYetAvailable
-            feature="exploreCommunity"
+          // (client "Правки 3.0" П7, 2026-10). Links to the catalog (`/explore`, built
+          // 16.11.2026), like the hero's "Explore Community". Written as "not a guest" rather
+          // than a state list so a new signed-in `CtaState` lands here without touching this file.
+          <Button
+            asChild
+            size="default"
             className="-mt-4 w-full lg:mt-0 lg:w-[302px] lg:self-center"
           >
-            <Button type="button" disabled size="default" className="w-full">
-              {t('catalogCta')}
-            </Button>
-          </NotYetAvailable>
+            <Link href="/explore">{t('catalogCta')}</Link>
+          </Button>
         ) : null}
       </div>
     </section>

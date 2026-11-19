@@ -18,6 +18,7 @@ import {
   saveRoles,
 } from '@/app/[locale]/(app)/mindsetter-onboarding/actions';
 import { applyActionFailure } from '@/components/auth/applyFieldErrors';
+import { targetFields, useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { CollapsibleCard, DeleteIcon } from '@/components/mindsetter-onboarding/CollapsibleCard';
@@ -584,6 +585,7 @@ export function RolesForm({ initialRoles, editMode, nextHref }: RolesFormProps) 
   const t = useTranslations('mindsetterOnboarding');
   const router = useRouter();
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
   const [formError, setFormError] = useState<FormBanner>(null);
 
   const form: UseFormReturn<RolesStepInput> = useForm<RolesStepInput>({
@@ -606,7 +608,7 @@ export function RolesForm({ initialRoles, editMode, nextHref }: RolesFormProps) 
   const onSubmit = form.handleSubmit(async (values, event) => {
     setFormError(null);
 
-    const result = await saveRoles(values);
+    const result = await saveRoles({ ...values, ...targetFields(editTarget) });
     if (!result.ok) {
       setFormError(applyActionFailure(form, result.error, event));
       return;
@@ -660,7 +662,7 @@ export function RolesForm({ initialRoles, editMode, nextHref }: RolesFormProps) 
             that the buttons should have been held at the bottom edge the whole way down. Every
             other section form already renders it here for the same reason. */}
         <StepActions
-          onCancel={() => router.push('/dashboard/profile')}
+          onCancel={() => router.push(editTarget.sectionsHref)}
           editMode={editMode}
           isSubmitting={form.formState.isSubmitting}
         />

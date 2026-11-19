@@ -1,6 +1,6 @@
 'use client';
 
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheck, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
@@ -40,6 +40,8 @@ export type AccountSheetProps = {
   isSigningOut: boolean;
   /** Opens the Help & Support dialog (owned by `AccountMenu`, which renders it outside this sheet). */
   onOpenHelp: () => void;
+  /** Shows the "Admin panel" row (admin role only; the panel re-checks it). */
+  isAdmin?: boolean;
   /** The avatar button; rendered as the sheet's trigger. */
   trigger: ReactNode;
 };
@@ -166,8 +168,10 @@ export function AccountSheet({
   isSigningOut,
   onOpenHelp,
   trigger,
+  isAdmin = false,
 }: AccountSheetProps) {
   const t = useTranslations('nav.accountMenu');
+  const tAdmin = useTranslations('admin.nav');
   const tNav = useTranslations('dashboard.nav');
   const tHeader = useTranslations('dashboard.header');
   const { guard } = useUnsavedChanges();
@@ -252,6 +256,15 @@ export function AccountSheet({
           {/* Release 4 П10 (client mockup IMG_4800): a line separates the cabinet rows from
               Settings / Help & Support / Log out. */}
           <Divider />
+
+          {isAdmin ? (
+            <SheetRow
+              icon={<ShieldCheck className={NAV_ICON} aria-hidden="true" />}
+              label={tAdmin('menuLink')}
+              href="/admin"
+              closeSheet={closeSheet}
+            />
+          ) : null}
 
           <SheetRow
             icon={<CabinetSettingsIcon active className={NAV_ICON} />}

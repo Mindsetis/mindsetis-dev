@@ -175,12 +175,6 @@
           "gotIt": "Entendido",
           "applyToJoin": "Solicitar unirse",
           "close": "Cerrar",
-          "directory": {
-            "title": "El directorio de Mindsetters llegará pronto",
-            "body": "Muy pronto podrás explorar Mindsetters en la plataforma, reservar sesiones 1:1 e invitarlos a tus propios eventos peer-to-peer.",
-            "signedIn": "Te escribiremos a tu correo registrado en cuanto el directorio esté disponible.",
-            "guest": "Solicita unirte y te avisaremos cuando el directorio esté listo."
-          },
           "events": {
             "title": "Los eventos de Mindsetis llegarán pronto",
             "body": "Muy pronto podrás explorar y unirte a eventos peer-to-peer, como masterminds, sesiones de brainstorming, debates de casos de negocio y Sensessions. Como Mindsetter, también podrás crear y organizar tus propios eventos.",
@@ -249,14 +243,7 @@
             "location": "Estocolmo, Suecia",
             "languages": "EN / SV"
           }
-        ],
-        "directoryDialog": {
-          "title": "El directorio de Mindsetters llega pronto",
-          "lead": "Estamos reuniendo una red exclusiva de fundadores destacados y líderes C-level.",
-          "body": "¿Quieres aparecer como Mindsetter? Únete a Mindsetis como miembro y envía tu solicitud. El acceso completo al directorio se abre justo después de la moderación del perfil.",
-          "cta": "Solicita ser Mindsetter",
-          "close": "Entendido"
-        }
+        ]
       },
       "events": {
         "eyebrow": "EVENTOS DE MINDSETIS",
@@ -1384,18 +1371,9 @@
           "title": "Las páginas de ejemplo están en camino",
           "body": "Aquí te mostraremos una página de Mindsetter ya terminada, para que veas cómo podría quedar la tuya antes de rellenar nada."
         },
-        "exploreCommunity": {
-          "body": "Podrás explorar nuestra red y nuestros eventos, filtrar por experiencia y formato, y encontrar a las personas exactas para tus retos.",
-          "emailPromise": "Te enviaremos un email a la dirección que usaste al registrarte en cuanto esté listo.",
-          "title": "El directorio de la red y los eventos llegará pronto"
-        },
         "findEvent": {
           "body": "Eventos de la comunidad a los que puedes unirte: algunos abiertos a todos los miembros, otros solo por invitación.",
           "title": "Los eventos están en camino"
-        },
-        "findMindsetter": {
-          "body": "Cuéntanos en qué estás trabajando y te indicaremos los Mindsetters que ya han pasado por ello.",
-          "title": "Las recomendaciones están en camino"
         },
         "interviews": {
           "title": "Las entrevistas están en camino",
@@ -1777,7 +1755,11 @@
     "yearRequired": "El año es obligatorio.",
     "yearToMax": "El año de fin no puede superar los {max} caracteres.",
     "youtubeHost": "Introduce un enlace de YouTube (youtube.com o youtu.be).",
-    "youtubeVideo": "Enlaza un único vídeo de YouTube (un enlace watch, youtu.be o Shorts), no un canal ni una lista de reproducción."
+    "youtubeVideo": "Enlaza un único vídeo de YouTube (un enlace watch, youtu.be o Shorts), no un canal ni una lista de reproducción.",
+    "catalogRequestRequired": "Cuéntanos qué estás buscando.",
+    "catalogRequestMax": "La solicitud no puede superar los {max} caracteres.",
+    "socialProfileInvalid": "Introduce un enlace de LinkedIn o Instagram, o un @usuario.",
+    "socialProfileMax": "El perfil no puede superar los {max} caracteres."
   },
   "legal": {
     "breadcrumb": {
@@ -2230,6 +2212,119 @@
     "seeExample": "Ver ejemplo",
     "close": "Cerrar"
   },
+  "explore": {
+    "metaTitle": "Explorar",
+    "breadcrumb": {
+      "label": "Ruta de navegación",
+      "home": "Inicio",
+      "explore": "Explorar",
+      "mindsetters": "Mindsetters",
+      "members": "Miembros"
+    },
+    "title": {
+      "all": "Explora Mindsetis",
+      "mindsetters": "Encuentra a tu Mindsetter",
+      "members": "Encuentra a un Miembro"
+    },
+    "subtitle": "Explora nuestra comunidad: reserva sesiones 1 a 1 con Mindsetters, conoce a Miembros activos y únete a Eventos en vivo para hacer networking y aprender en colaboración.",
+    "promo": {
+      "sessions": {
+        "title": "Reserva sesiones 1 a 1",
+        "body": "Consulta con fundadores y directivos con experiencia. Obtén ideas personalizadas para los retos de tu negocio.",
+        "bodyMobile": "Consulta con Mindsetters tus mayores retos de negocio."
+      },
+      "events": {
+        "title": "Únete a eventos",
+        "body": "Sesiones interactivas, talleres y encuentros pensados para hacer networking y aprender en colaboración.",
+        "bodyMobile": "Masterminds, brain labs y cenas en vivo, en grupos reducidos."
+      },
+      "community": {
+        "title": "Quién más está en la comunidad",
+        "body": "Participantes que se unen a eventos y reservan consultas 1 a 1 con Mindsetters para aprender y crear conexiones.",
+        "bodyMobile": "Conoce a fundadores y operadores de tu sector."
+      }
+    },
+    "tabs": {
+      "label": "Secciones del catálogo",
+      "all": "Todos",
+      "mindsetters": "Mindsetters",
+      "members": "Miembros",
+      "events": "Eventos"
+    },
+    "search": {
+      "label": "Buscar en el catálogo",
+      "placeholder": "Busca por apodo, cargo o tema…",
+      "submit": "Buscar",
+      "clear": "Borrar búsqueda"
+    },
+    "aiSearch": "Búsqueda IA",
+    "aiSearchShort": "IA",
+    "filters": {
+      "button": "Filtros",
+      "title": "Filtros",
+      "close": "Cerrar filtros",
+      "clearAll": "Borrar todo",
+      "clearAllCount": "Borrar todo ({count})",
+      "showResults": "Mostrar resultados",
+      "chooseInterests": "Elige tus intereses",
+      "allInterests": "Todos",
+      "searchPlaceholder": "Buscar",
+      "noOptions": "No se encontró nada",
+      "selectedCount": "{count} seleccionados",
+      "groups": {
+        "interests": "Intereses",
+        "industry": "Sector",
+        "country": "País",
+        "languages": "Idiomas"
+      },
+      "description": "Filtra el catálogo por intereses, industria, país e idiomas.",
+      "applied": "Filtros aplicados",
+      "remove": "Quitar filtro: {label}"
+    },
+    "sections": {
+      "mindsetters": "Mindsetters",
+      "members": "Miembros",
+      "seeAllMindsetters": "Ver todos los Mindsetters",
+      "seeAllMembers": "Ver todos los Miembros"
+    },
+    "card": {
+      "verified": "Verificado",
+      "roleAtCompany": "{role} en {company}",
+      "topicsMore": "+{count}",
+      "languagesMore": "{codes} + {count}"
+    },
+    "loadMore": {
+      "button": "Cargar más",
+      "loading": "Cargando…",
+      "error": "No pudimos cargar más personas. Inténtalo de nuevo.",
+      "retry": "Reintentar"
+    },
+    "empty": {
+      "filteredTitle": "Nadie coincide con tu búsqueda",
+      "filteredBody": "Prueba con otras palabras o quita algunos filtros.",
+      "clear": "Borrar filtros",
+      "plainTitle": "Aún no hay nadie aquí",
+      "plainBody": "Cada día se une gente nueva a la comunidad. Vuelve pronto."
+    },
+    "request": {
+      "title": "¿No encontraste lo que buscabas?",
+      "subtitle": "Tanto si buscas a un experto concreto, un tema de evento a medida o simplemente ayuda para moverte por la comunidad, cuéntanos qué necesitas y te orientaremos.",
+      "subtitleMobile": "Cuéntanos qué necesitas y te orientaremos: un experto concreto, un tema de evento a medida o ayuda para moverte por la comunidad.",
+      "requestLabel": "Tu solicitud",
+      "requestPlaceholder": "Describe tu tarea, la experiencia que necesitas o lo que intentas encontrar...",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "nombre@empresa.com",
+      "socialLabel": "Perfil de LinkedIn o Instagram",
+      "socialPlaceholder": "linkedin.com/in/usuario o @usuario",
+      "submit": "Enviar solicitud",
+      "successTitle": "¡Gracias!",
+      "successSubtitle": "Hemos recibido tu solicitud.",
+      "successBody": "Revisaremos tu solicitud y te contactaremos por correo o a través de tu perfil social con recomendaciones.",
+      "error": "No se pudo enviar tu solicitud. Inténtalo de nuevo.",
+      "honeypotLabel": "Deja este campo vacío",
+      "rateLimited": "Demasiadas solicitudes. Inténtalo de nuevo en unos minutos."
+    }
+  },
   "catalog": {
     "industries": {
       "consulting": "Consultoría",
@@ -2295,6 +2390,11 @@
       "wine-spirits": "Vinos y licores",
       "yachting": "Navegación a vela",
       "yoga": "Yoga"
+    }
+  },
+  "admin": {
+    "nav": {
+      "menuLink": "Panel de administración"
     }
   }
 }

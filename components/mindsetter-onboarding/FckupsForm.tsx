@@ -15,6 +15,7 @@ import {
 import { saveFckupsSection } from '@/app/[locale]/(app)/dashboard/profile/actions';
 import { saveFckups } from '@/app/[locale]/(app)/mindsetter-onboarding/actions';
 import { applyActionFailure } from '@/components/auth/applyFieldErrors';
+import { targetFields, useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { CollapsibleCard, DeleteIcon } from '@/components/mindsetter-onboarding/CollapsibleCard';
@@ -150,6 +151,7 @@ export function FckupsForm({ initialFckups, nextHref, editMode }: FckupsFormProp
   const t = useTranslations('mindsetterOnboarding');
   const router = useRouter();
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
   const [formError, setFormError] = useState<FormBanner>(null);
 
   const form: UseFormReturn<FckupsStepInput> = useForm<FckupsStepInput>({
@@ -176,7 +178,9 @@ export function FckupsForm({ initialFckups, nextHref, editMode }: FckupsFormProp
   const onSubmit = form.handleSubmit(async (values, event) => {
     setFormError(null);
 
-    const result = editMode ? await saveFckupsSection(values) : await saveFckups(values);
+    const result = editMode
+      ? await saveFckupsSection({ ...values, ...targetFields(editTarget) })
+      : await saveFckups(values);
     if (!result.ok) {
       setFormError(applyActionFailure(form, result.error, event));
       return;
@@ -223,7 +227,7 @@ export function FckupsForm({ initialFckups, nextHref, editMode }: FckupsFormProp
         ) : null}
 
         <StepActions
-          onCancel={() => router.push('/dashboard/profile')}
+          onCancel={() => router.push(editTarget.sectionsHref)}
           editMode={editMode}
           isSubmitting={form.formState.isSubmitting}
           className={fields.length < MAX_FCKUPS ? 'mt-[-4px] md:mt-[-8px]' : undefined}

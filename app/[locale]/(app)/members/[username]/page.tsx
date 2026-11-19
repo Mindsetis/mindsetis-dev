@@ -41,7 +41,7 @@ const getProfileByUsername = cache(async (username: string, locale: string) => {
   const { data: profile } = await supabase
     .from('profiles')
     .select(
-      'id, account_type, username, full_name, last_name, avatar_url, bio, about, role, company, country, city, region_name, languages, interests, socials, verification_status, industries, industry_custom, industry_custom_status, is_blocked',
+      'id, account_type, username, full_name, last_name, avatar_url, bio, about, role, company, country, city, region_name, languages, interests, socials, verification_status, industries, industry_custom, industry_custom_status, is_blocked, page_hidden',
     )
     .eq('username', username)
     .eq('is_blocked', false)
@@ -50,6 +50,7 @@ const getProfileByUsername = cache(async (username: string, locale: string) => {
   if (!profile) return null;
   const {
     is_blocked: _isBlocked,
+    page_hidden: pageHidden,
     industries,
     industry_custom: industryCustom,
     industry_custom_status: industryCustomStatus,
@@ -58,12 +59,60 @@ const getProfileByUsername = cache(async (username: string, locale: string) => {
   const tCatalog = await getTranslations({ locale, namespace: 'catalog' });
   return {
     ...renderedProfile,
+    pageHidden,
     industryLabels: resolveIndustryLabels(
       { industries, industryCustom, industryCustomStatus },
       tCatalog,
     ),
   };
 });
+
+/**
+ * What a GUEST gets at `/members/{username}` (owner's decision 19.11.2026: Member pages are open
+ * without sign-in). Guests can't read Member rows directly (`profiles_read`), so the page comes
+ * from `public_member_page` — a database function that returns only the fields rendered here,
+ * and only for a publicly visible Member (same rule as the catalog's Members tab: not blocked,
+ * not hidden by the team, confirmed email, name, photo). A published Mindsetter's row IS
+ * readable by guests, which is how a Mindsetter's username is told apart and redirected.
+ */
+const getGuestTarget = cache(async (username: string, locale: string) => {
+  const supabase = await createClient();
+  const { data: rows } = await supabase.rpc('public_member_page', { p_username: username });
+  const row = rows?.[0];
+  if (row) {
+    const {
+      industries,
+      industry_custom: industryCustom,
+      industry_custom_status: industryCustomStatus,
+      ...renderedProfile
+    } = row;
+    const tCatalog = await getTranslations({ locale, namespace: 'catalog' });
+    return {
+      kind: 'member' as const,
+      profile: {
+        ...renderedProfile,
+        industryLabels: resolveIndustryLabels(
+          { industries, industryCustom, industryCustomStatus },
+          tCatalog,
+        ),
+      },
+    };
+  }
+  const { data: mindsetter } = await supabase
+    .from('profiles')
+    .select('username, full_name, last_name')
+    .eq('username', username)
+    .eq('account_type', 'mindsetter')
+    .maybeSingle();
+  return mindsetter ? { kind: 'mindsetter' as const, profile: mindsetter } : null;
+});
+
+function displayTitle(
+  profile: { full_name: string | null; last_name: string | null },
+  username: string,
+) {
+  return [profile.full_name, profile.last_name].filter(Boolean).join(' ') || `@${username}`;
+}
 
 /**
  * "Is this Mindsetter's own page actually reachable for THIS viewer?" — mirrors
@@ -107,20 +156,41 @@ async function isMindsetterPageVisible(
  */
 export async function generateMetadata({ params }: PublicProfilePageProps) {
   const { locale, username } = await params;
+  const session = await getSessionContext();
+  if (!session?.profile) {
+    const target = await getGuestTarget(username, locale);
+    if (!target) notFound();
+    return { title: displayTitle(target.profile, username) };
+  }
   const profile = await getProfileByUsername(username, locale);
-  if (!profile) notFound();
-  return {
-    title: [profile.full_name, profile.last_name].filter(Boolean).join(' ') || `@${username}`,
-  };
+  // A page the viewer can't see must not leak the person's name into the tab title either.
+  if (!profile || !(await isVisibleToViewer(profile, session.user.id))) notFound();
+  return { title: displayTitle(profile, username) };
 }
 
 /**
- * "Member Profile" view (Figma `383:4667`) — how another registered member sees a member's
- * profile by username. Gated on being SIGNED IN (`/members` is in `middleware.ts`'s
- * `PROTECTED_PREFIXES`, plus this redundant server-side check) but deliberately NOT restricted
- * to the profile's own owner — product decision (stage 1.6): any registered member may view any
- * other non-blocked member's profile. `is_blocked = false` is filtered server-side
- * (`getProfileByUsername`) in addition to being enforced by the `profiles_read` RLS policy.
+ * Whether a signed-in viewer may see this person here: a Mindsetter when their own page is
+ * reachable for the viewer (the page then redirects there), a Member unless the team hid the page
+ * (`page_hidden`) — the owner and staff always.
+ */
+async function isVisibleToViewer(
+  profile: { id: string; account_type: string; pageHidden: boolean },
+  viewerId: string,
+): Promise<boolean> {
+  const isOwner = viewerId === profile.id;
+  if (profile.account_type === 'mindsetter') {
+    return isMindsetterPageVisible(profile.id, viewerId, isOwner);
+  }
+  return !profile.pageHidden || isOwner || Boolean(await getStaffRole(viewerId));
+}
+
+/**
+ * "Member Profile" view (Figma `383:4667`) — how others see a member's profile by username.
+ * OPEN TO GUESTS since 19.11.2026 (owner's decision; before that `/members` was sign-in only):
+ * a guest gets a publicly visible Member through `getGuestTarget` (the `public_member_page`
+ * database function — page fields only, the catalog's visibility rule). A signed-in viewer reads
+ * the row directly as before: any non-blocked Member (`is_blocked = false` filtered here and by
+ * `profiles_read`) unless the team hid the page (`profiles.page_hidden` → owner and staff only).
  *
  * ONE PROFILE PAGE PER ACCOUNT (2026-08-10 product decision, "variant A"): a Mindsetter is an
  * upgraded Member, not a second parallel identity, so this route no longer renders anyone whose
@@ -129,16 +199,11 @@ export async function generateMetadata({ params }: PublicProfilePageProps) {
  * refused to render Members, this one happily rendered Mindsetters), so one person had two
  * profile pages showing overlapping `profiles` data.
  *
- * The redirect is conditional on that page actually being reachable for this viewer
- * (`isMindsetterPageVisible`) rather than unconditional: between finishing the onboarding wizard
- * (which flips `account_type`) and staff verification (which sets `is_public`), a Mindsetter's
- * own page 404s for everyone but its owner and staff. Redirecting unconditionally would make
- * those accounts vanish from the platform for that whole window; instead they keep falling back
- * to this Member view — which is exactly what they still are until published. The OWNER is
- * always redirected (the owner branch of that page's gate never fails), which is the case that
- * motivated this change. Since 06.11.2026 a page is published at promotion
- * (`MINDSETTER_AUTO_PUBLISH`, `lib/config/mindsetter-publication.ts`), so that window only opens
- * again when staff unpublish a page or the switch is turned off.
+ * The redirect happens when that page is reachable for this viewer (`isMindsetterPageVisible`:
+ * published, or the owner, or staff). An unpublished Mindsetter used to fall back to this Member
+ * view for other signed-in viewers; since 19.11.2026 they get a 404 instead — with automatic
+ * publication at promotion (06.11.2026, `MINDSETTER_AUTO_PUBLISH`) an unpublished page is one the
+ * team hid, and "Hide page" now means nobody but the owner and the team sees the person.
  *
  * Self-view: there is no separate "my profile" route anymore (the old `/dashboard/profile` was
  * removed in the same pass) — the owner viewing their own username lands here like anyone else.
@@ -157,14 +222,36 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
   const { locale, username } = await params;
   setRequestLocale(locale);
 
+  const t = await getTranslations('profile');
+  const labels = {
+    industry: t('industry'),
+    verified: t('verified'),
+    inviteToEvent: t('inviteToEvent'),
+    aboutEyebrow: t('aboutEyebrow'),
+    beyondBusinessEyebrow: t('beyondBusinessEyebrow'),
+    beyondBusinessHeading: t('beyondBusinessHeading'),
+    website: t('website'),
+    shareLabel: t('share.label'),
+    shareLinkCopied: t('share.linkCopied'),
+    shareCopyFailed: t('share.copyFailed'),
+  };
+
   const session = await getSessionContext();
   if (!session?.profile) {
-    redirect(
-      `${localePath(locale, '/login')}?redirectTo=${encodeURIComponent(`/members/${username}`)}`,
+    // Guest (19.11.2026): a public Member's page, or the Mindsetter's own page for a Mindsetter.
+    const target = await getGuestTarget(username, locale);
+    if (!target) notFound();
+    if (target.kind === 'mindsetter') redirect(localePath(locale, `/mindsetters/${username}`));
+    const guestProfile = target.profile;
+    return (
+      <MemberProfileView
+        profile={{ ...guestProfile, regionName: guestProfile.region_name }}
+        isOwner={false}
+        shareUrl={null}
+        labels={labels}
+      />
     );
   }
-
-  const t = await getTranslations('profile');
 
   // Already resolved (and notFound()-ed, if missing) by `generateMetadata` above — `cache()`
   // means this is a no-op re-read, not a second query.
@@ -175,18 +262,24 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
 
   const isOwner = session.user.id === profile.id;
 
-  if (
-    profile.account_type === 'mindsetter' &&
-    (await isMindsetterPageVisible(profile.id, session.user.id, isOwner))
-  ) {
-    // `redirect()` throws — nothing below runs. Locale-prefixed by hand (this is
-    // `next/navigation`'s redirect, not the next-intl one).
+  // A Mindsetter's page the team hid, or a Member page the team hid (admin "Hide page"): nobody
+  // but the owner and the team sees this person (19.11.2026), so there is no Member view to fall
+  // back to any more.
+  if (!(await isVisibleToViewer(profile, session.user.id))) notFound();
+  if (profile.account_type === 'mindsetter') {
+    // A Mindsetter's one page is `/mindsetters/…`. `redirect()` throws — nothing below runs.
+    // Locale-prefixed by hand (this is `next/navigation`'s redirect, not the next-intl one).
     redirect(localePath(locale, `/mindsetters/${username}`));
   }
 
-  // `id`/`account_type` were only needed for the checks above — `MemberProfile` doesn't declare
-  // them, so they're dropped rather than spread into the component's props.
-  const { id: _id, account_type: _accountType, ...renderedProfile } = profile;
+  // `id`/`account_type`/`pageHidden` were only needed for the checks above — `MemberProfile`
+  // doesn't declare them, so they're dropped rather than spread into the component's props.
+  const {
+    id: _id,
+    account_type: _accountType,
+    pageHidden: _pageHidden,
+    ...renderedProfile
+  } = profile;
 
   // "Правки 3.0" П11: canonical absolute public URL for the owner's Share control — built
   // server-side (same as `mindsetters/[username]/page.tsx`), and only for the owner so a
@@ -201,18 +294,7 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
         profile={{ ...renderedProfile, regionName: profile.region_name }}
         isOwner={isOwner}
         shareUrl={shareUrl}
-        labels={{
-          industry: t('industry'),
-          verified: t('verified'),
-          inviteToEvent: t('inviteToEvent'),
-          aboutEyebrow: t('aboutEyebrow'),
-          beyondBusinessEyebrow: t('beyondBusinessEyebrow'),
-          beyondBusinessHeading: t('beyondBusinessHeading'),
-          website: t('website'),
-          shareLabel: t('share.label'),
-          shareLinkCopied: t('share.linkCopied'),
-          shareCopyFailed: t('share.copyFailed'),
-        }}
+        labels={labels}
       />
       {/* Release-1 C8 — owner-only, Member-only. `profile.account_type` is read straight off the
           fetched row rather than through `renderedProfile` (which already had it stripped above)

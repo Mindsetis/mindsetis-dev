@@ -7,6 +7,7 @@ import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { saveVideoBlog } from '@/app/[locale]/(app)/mindsetter-onboarding/actions';
 import { applyActionFailure } from '@/components/auth/applyFieldErrors';
+import { targetFields, useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { StepActions } from '@/components/mindsetter-onboarding/StepActions';
@@ -51,6 +52,7 @@ export function VideoBlogForm({ initialVideoBlog, nextHref, editMode }: VideoBlo
   const t = useTranslations('mindsetterOnboarding');
   const router = useRouter();
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
   const [formError, setFormError] = useState<FormBanner>(null);
 
   const form: UseFormReturn<VideoBlogStepInput> = useForm<VideoBlogStepInput>({
@@ -73,7 +75,7 @@ export function VideoBlogForm({ initialVideoBlog, nextHref, editMode }: VideoBlo
   const onSubmit = form.handleSubmit(async (values, event) => {
     setFormError(null);
 
-    const result = await saveVideoBlog(values);
+    const result = await saveVideoBlog({ ...values, ...targetFields(editTarget) });
     if (!result.ok) {
       setFormError(applyActionFailure(form, result.error, event));
       return;
@@ -161,7 +163,7 @@ export function VideoBlogForm({ initialVideoBlog, nextHref, editMode }: VideoBlo
         </div>
 
         <StepActions
-          onCancel={() => router.push('/dashboard/profile')}
+          onCancel={() => router.push(editTarget.sectionsHref)}
           editMode={editMode}
           isSubmitting={form.formState.isSubmitting}
         />

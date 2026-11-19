@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AMBASSADOR_PHOTOS } from '@/lib/home-content/catalog';
 import { createClient } from '@/lib/supabase/server';
 
 import {
@@ -15,21 +16,12 @@ import { GRADIENT_HEADING_CLASSNAME } from './gradient-heading';
    extra sample cards (added 2026-09-01 so the carousel and the region filter have enough rows to
    exercise) reuse the mindsetter portraits — placeholder art either way, and all of it goes when
    real ambassador data exists. */
-const PHOTOS = [
-  '/images/main-page/ambassador-1.jpg',
-  '/images/main-page/ambassador-2.jpg',
-  '/images/main-page/ambassador-3.jpg',
-  '/images/main-page/ambassador-4.jpg',
-  '/images/main-page/mindsetter-1.jpg',
-  '/images/main-page/mindsetter-2.jpg',
-  '/images/main-page/mindsetter-3.jpg',
-  '/images/main-page/mindsetter-4.jpg',
-  // Ninth card reuses the first portrait: the project has eight portrait assets and this row was
-  // padded to nine purely so the carousel has something to scroll. It previously pointed at
-  // `event-chew-chat.jpg`, an EVENT illustration — a group scene, not a headshot — which read as
-  // a broken avatar next to eight real portraits.
-  '/images/main-page/ambassador-1.jpg',
-];
+// The eight portraits are shared with the admin home-page editor (`lib/home-content/catalog.ts`).
+// Ninth card reuses the first portrait: the project has eight portrait assets and this row was
+// padded to nine purely so the carousel has something to scroll. It previously pointed at
+// `event-chew-chat.jpg`, an EVENT illustration — a group scene, not a headshot — which read as
+// a broken avatar next to eight real portraits.
+const PHOTOS: readonly string[] = [...AMBASSADOR_PHOTOS, AMBASSADOR_PHOTOS[0]];
 
 /**
  * "Mindsetis Ambassadors" — Figma `1235:17759` (heading/subtitle) + the region tab row
@@ -132,10 +124,11 @@ async function resolveApplicationViewer(): Promise<AmbassadorApplicationViewer> 
 export async function AmbassadorsSection() {
   const t = await getTranslations('home.main.ambassadors');
   const tabs = t.raw('tabs') as { id: string; label: string }[];
-  const rawCards = t.raw('cards') as Omit<AmbassadorCard, 'photo'>[];
+  // `photo` is present once an admin has edited the list (admin home-page editor).
+  const rawCards = t.raw('cards') as (Omit<AmbassadorCard, 'photo'> & { photo?: string })[];
   const cards: AmbassadorCard[] = rawCards.map((card, index) => ({
     ...card,
-    photo: PHOTOS[index] ?? PHOTOS[0]!,
+    photo: card.photo ?? PHOTOS[index % PHOTOS.length]!,
   }));
   const applicationCopy = t.raw('application') as AmbassadorApplicationCopy;
   const viewer = await resolveApplicationViewer();

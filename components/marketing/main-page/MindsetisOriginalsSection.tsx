@@ -5,7 +5,8 @@ import { CardSlider } from '@/components/profile/CardSlider';
 import { Button } from '@/components/ui/button';
 import { NotYetAvailable } from '@/components/ui/not-yet-available';
 import { Link } from '@/i18n/navigation';
-import { FOUNDER_USERNAME, ORIGINALS_REALITY_SHOW_URL } from '@/lib/config/brand-links';
+import { FOUNDER_USERNAME } from '@/lib/config/brand-links';
+import { ORIGINALS_DEFAULT_VIDEO_URLS, ORIGINALS_PHOTOS } from '@/lib/home-content/catalog';
 import { cn } from '@/lib/utils';
 
 /**
@@ -13,7 +14,7 @@ import { cn } from '@/lib/utils';
  * opens it on YouTube in a new tab. Only the first card (REALITY SHOW) has one so far; the other
  * cards keep the "Mindsetis Originals is on the way" popup — the client's decision, same day.
  */
-const VIDEO_URLS: readonly (string | null)[] = [ORIGINALS_REALITY_SHOW_URL, null, null];
+const VIDEO_URLS: readonly (string | null)[] = ORIGINALS_DEFAULT_VIDEO_URLS;
 
 /** Every card's host avatar + name is the founder — it links to her public page. */
 const HOST_PROFILE_PATH = `/mindsetters/${FOUNDER_USERNAME}`;
@@ -47,11 +48,9 @@ import { SectionEyebrow } from './SectionEyebrow';
  * baked-in caption still reads "WTF: Who is The Founder / INTERVIEW" even though this card's copy
  * is "BREAKDOWN" / "BUILT NOT BORN..." — that mismatch is IN THE SOURCE FRAME itself (a reused
  * production still), not a mis-pick on this end; used as-is per "take Figma content verbatim". */
-const PHOTOS = [
-  '/images/main-page/originals-reality-show.jpg',
-  '/images/main-page/originals-interview.jpg',
-  '/images/main-page/originals-breakdown.jpg',
-];
+// Shared with the admin home-page editor (`lib/home-content/catalog.ts`), which lets each card
+// pick one of these; cards an admin adds without one cycle through them by position.
+const PHOTOS: readonly string[] = ORIGINALS_PHOTOS;
 
 /** Card 1–3's Figma avatar instances ("Anastasia Kondratska") are the exact same photo — confirmed
  * directly this pass by exporting all three `Rectangle 3` avatar nodes from `Frame 702`
@@ -74,7 +73,9 @@ const AVATAR_PHOTOS = [
  * carries the mobile (superset) string with `\n`, and only card 2's title element additionally
  * gets `md:whitespace-normal` (which collapses the `\n` back into a single line) — see the
  * `whitespace-pre-line` + per-index override on the title element below. */
-const MOBILE_ONLY_TITLE_BREAK_INDEXES = new Set([1]);
+// Keyed by the card's PHOTO (the built-in second card, "WTF: Who is…"), not its position, so the
+// rule follows that card when an admin reorders or adds Originals cards.
+const MOBILE_ONLY_TITLE_BREAK_PHOTOS = new Set<string>([ORIGINALS_PHOTOS[1]]);
 
 /**
  * "MINDSETIS ORIGINALS" — Figma `1188:5990` (heading, desktop) / `1253:23743`+parent (mobile) +
@@ -269,7 +270,15 @@ const MOBILE_ONLY_TITLE_BREAK_INDEXES = new Set([1]);
  */
 export async function MindsetisOriginalsSection() {
   const t = await getTranslations('home.main.originals');
-  const cards = t.raw('cards') as { eyebrow: string; title: string; description: string }[];
+  // `photo` / `videoUrl` are present once an admin has edited the list (admin home-page editor);
+  // the built-in cards fall back to the photo and video of their position.
+  const cards = t.raw('cards') as {
+    eyebrow: string;
+    title: string;
+    description: string;
+    photo?: string;
+    videoUrl?: string | null;
+  }[];
   const topics = t.raw('topics') as string[];
   const personName = t('personName');
 
@@ -319,15 +328,16 @@ export async function MindsetisOriginalsSection() {
           scrollStep="item"
         >
           {cards.map((card, index) => {
-            const photo = PHOTOS[index];
-            const avatarPhoto = AVATAR_PHOTOS[index];
-            const videoUrl = VIDEO_URLS[index] ?? null;
+            const photo = card.photo ?? PHOTOS[index % PHOTOS.length];
+            const avatarPhoto = AVATAR_PHOTOS[index % AVATAR_PHOTOS.length];
+            const videoUrl =
+              card.videoUrl !== undefined ? card.videoUrl : (VIDEO_URLS[index] ?? null);
             const watchLabel = `${t('watchCta')}: ${card.title.replace(/\s*\n\s*/g, ' ')}`;
             const isFirst = index === 0;
             const isLast = index === cards.length - 1;
             return (
               <div
-                key={card.eyebrow}
+                key={`${index}-${card.eyebrow}`}
                 className={cn(
                   'flex w-[320px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-card md:w-[749px] md:flex-row md:rounded-3xl',
                   isFirst && 'ml-4 sm:ml-6 lg:ml-[max(70px,calc((100%_-_1440px)/2_+_70px))]',
@@ -380,7 +390,7 @@ export async function MindsetisOriginalsSection() {
                       <h3
                         className={cn(
                           'whitespace-pre-line text-base leading-[22px] font-bold text-foreground md:font-display md:text-m md:leading-[29px] md:font-normal',
-                          MOBILE_ONLY_TITLE_BREAK_INDEXES.has(index) && 'md:whitespace-normal',
+                          MOBILE_ONLY_TITLE_BREAK_PHOTOS.has(photo ?? '') && 'md:whitespace-normal',
                         )}
                       >
                         {card.title}
@@ -389,9 +399,9 @@ export async function MindsetisOriginalsSection() {
                     <p className="text-[14px] leading-[19px] text-foreground">{card.description}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {topics.map((topic) => (
+                    {topics.map((topic, topicIndex) => (
                       <span
-                        key={topic}
+                        key={`${topicIndex}-${topic}`}
                         className="inline-flex items-center rounded-[8px] border border-border bg-card px-3 py-2 text-[12px] leading-4 text-white"
                       >
                         {topic}

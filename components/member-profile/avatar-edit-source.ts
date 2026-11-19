@@ -103,7 +103,11 @@ function fileNameFromUrl(url: string): string {
  * form, if any. Throws when no usable picture can be found at all (the dialog shows its load
  * error and still offers "Upload new photo").
  */
-export async function loadExistingAvatarSource(pending: File | null): Promise<AvatarEditSource> {
+export async function loadExistingAvatarSource(
+  pending: File | null,
+  /** Admin panel: whose stored original to load; omitted = the signed-in member's own. */
+  ownerId?: string,
+): Promise<AvatarEditSource> {
   const framing = pending ? getAvatarFraming(pending) : undefined;
 
   // Unsaved edit whose original lives only in memory (new upload / promoted legacy photo).
@@ -116,7 +120,7 @@ export async function loadExistingAvatarSource(pending: File | null): Promise<Av
     };
   }
 
-  const result = await getAvatarEditSource({});
+  const result = await getAvatarEditSource(ownerId ? { targetUserId: ownerId } : {});
   if (!result.ok) throw new Error(result.error.message);
   const { original, originalUnavailable, currentUrl } = result.data;
 

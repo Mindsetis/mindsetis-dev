@@ -15,6 +15,7 @@ import {
 import { saveWinsSection } from '@/app/[locale]/(app)/dashboard/profile/actions';
 import { saveWins } from '@/app/[locale]/(app)/mindsetter-onboarding/actions';
 import { applyActionFailure } from '@/components/auth/applyFieldErrors';
+import { targetFields, useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { CollapsibleCard, DeleteIcon } from '@/components/mindsetter-onboarding/CollapsibleCard';
@@ -289,6 +290,7 @@ export function WinsForm({ initialWins, nextHref, editMode }: WinsFormProps) {
   const t = useTranslations('mindsetterOnboarding');
   const router = useRouter();
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
   const [formError, setFormError] = useState<FormBanner>(null);
 
   const form: UseFormReturn<WinsStepInput> = useForm<WinsStepInput>({
@@ -315,7 +317,9 @@ export function WinsForm({ initialWins, nextHref, editMode }: WinsFormProps) {
   const onSubmit = form.handleSubmit(async (values, event) => {
     setFormError(null);
 
-    const result = editMode ? await saveWinsSection(values) : await saveWins(values);
+    const result = editMode
+      ? await saveWinsSection({ ...values, ...targetFields(editTarget) })
+      : await saveWins(values);
     if (!result.ok) {
       setFormError(applyActionFailure(form, result.error, event));
       return;
@@ -362,7 +366,7 @@ export function WinsForm({ initialWins, nextHref, editMode }: WinsFormProps) {
         ) : null}
 
         <StepActions
-          onCancel={() => router.push('/dashboard/profile')}
+          onCancel={() => router.push(editTarget.sectionsHref)}
           editMode={editMode}
           isSubmitting={form.formState.isSubmitting}
           className={fields.length < MAX_WINS ? 'mt-[-4px] md:mt-[-8px]' : undefined}

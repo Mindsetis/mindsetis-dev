@@ -7,6 +7,7 @@ import { ProfilePageIcon } from '@/components/icons/profile-page-icon';
 import { Button } from '@/components/ui/button';
 import { NotYetAvailable } from '@/components/ui/not-yet-available';
 import { Link } from '@/i18n/navigation';
+import { catalogHref } from '@/lib/catalog/params';
 
 /**
  * `/welcome`'s SECOND phase — Figma "Congrats screen" `421:3798`, reached by pressing "Continue
@@ -14,10 +15,12 @@ import { Link } from '@/i18n/navigation';
  * and a heading style but are different screens: the first pitches the Mindsetter upgrade, this
  * one is where someone who declined it lands.
  *
- * The three Member CTAs route nowhere: Mindsetter-matching, event invites and the event catalog
- * are unbuilt. They are disabled buttons wrapped in `NotYetAvailable`, which dims them and explains
- * why on hover/focus — deliberately not `<Link href="/">`, which used to bounce the caller to
- * the homepage and read as a broken destination rather than an unfinished feature.
+ * "Find Mindseter for me" opens the catalog's Mindsetters tab (since 18.11.2026 — the client's
+ * call of 13.11: after the Member onboarding people "don't know where to go next"). The other two
+ * Member CTAs route nowhere yet: event invites and the event catalog are unbuilt. They are
+ * disabled buttons wrapped in `NotYetAvailable`, which dims them and explains why on hover/focus
+ * — deliberately not `<Link href="/">`, which used to bounce the caller to the homepage and read
+ * as a broken destination rather than an unfinished feature.
  *
  * Button variants (product request, 2026-07-17): "Find Mindseter for me" `primaryOutline`
  * (gradient border); "Invite on Mindsetis event" plain `outline`; "Find Mindsetis event"
@@ -32,12 +35,12 @@ export function WelcomeMemberCtas({ username }: { username: string | null }) {
   return (
     <div className="flex flex-col">
       <div className="flex flex-col gap-3">
-        <NotYetAvailable feature="findMindsetter" className="w-full">
-          <Button type="button" variant="primaryOutline" size="lg" disabled className="w-full">
+        <Button asChild variant="primaryOutline" size="lg" className="w-full">
+          <Link href={catalogHref('mindsetters')}>
             <Search aria-hidden="true" />
             {t('findMindsetter')}
-          </Button>
-        </NotYetAvailable>
+          </Link>
+        </Button>
 
         <NotYetAvailable feature="inviteToEvent" className="w-full">
           <Button type="button" variant="outline" size="lg" disabled className="w-full">
