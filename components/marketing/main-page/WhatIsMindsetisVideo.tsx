@@ -20,6 +20,9 @@ type WhatIsMindsetisVideoProps = {
    *  Reused as the overlay button's visible label/accessible name and the `<video>`'s
    *  `aria-label` — the design has no separate copy for either. */
   watchLabel: string;
+  /** Admin override (admin → Home page → What is Mindsetis, 14.11.2026): a YouTube/Vimeo
+   *  video that plays INSTEAD of the built-in file — the player's embed URL and a poster. */
+  external?: { embedUrl: string; posterUrl: string | null } | null;
 };
 
 /**
@@ -29,7 +32,7 @@ type WhatIsMindsetisVideoProps = {
  * so iOS Safari counts it as user-initiated and starts it with sound on the first tap. Native
  * controls appear only once it has started, so the dimmed poster matches the design until then.
  */
-export function WhatIsMindsetisVideo({ watchLabel }: WhatIsMindsetisVideoProps) {
+export function WhatIsMindsetisVideo({ watchLabel, external }: WhatIsMindsetisVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isStarted, setIsStarted] = useState(false);
 
@@ -40,6 +43,11 @@ export function WhatIsMindsetisVideo({ watchLabel }: WhatIsMindsetisVideoProps) 
   }, [isStarted]);
 
   function handleStart() {
+    if (external) {
+      // The embed only mounts on click (autoplay=1), so nothing loads from YouTube/Vimeo before.
+      setIsStarted(true);
+      return;
+    }
     const video = videoRef.current;
     if (!video) return;
     setIsStarted(true);
@@ -50,18 +58,37 @@ export function WhatIsMindsetisVideo({ watchLabel }: WhatIsMindsetisVideoProps) 
 
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-3xl bg-card lg:rounded-[32px]">
-      <video
-        ref={videoRef}
-        className="absolute inset-0 h-full w-full bg-black object-cover"
-        src={PROMO_VIDEO_SRC}
-        poster={PROMO_POSTER_SRC}
-        preload="none"
-        playsInline
-        controls={isStarted}
-        aria-label={watchLabel}
-        // Until it starts, the overlay button is the one control — don't announce the label twice.
-        aria-hidden={!isStarted}
-      />
+      {external ? (
+        isStarted ? (
+          <iframe
+            src={`${external.embedUrl}?autoplay=1`}
+            title={watchLabel}
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            allowFullScreen
+            className="absolute inset-0 h-full w-full border-0 bg-black"
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- remote poster of the chosen video
+          <img
+            src={external.posterUrl ?? PROMO_POSTER_SRC}
+            alt=""
+            className="absolute inset-0 h-full w-full bg-black object-cover"
+          />
+        )
+      ) : (
+        <video
+          ref={videoRef}
+          className="absolute inset-0 h-full w-full bg-black object-cover"
+          src={PROMO_VIDEO_SRC}
+          poster={PROMO_POSTER_SRC}
+          preload="none"
+          playsInline
+          controls={isStarted}
+          aria-label={watchLabel}
+          // Until it starts, the overlay button is the one control — don't announce the label twice.
+          aria-hidden={!isStarted}
+        />
+      )}
       {!isStarted && (
         <button
           type="button"

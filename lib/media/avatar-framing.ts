@@ -51,7 +51,7 @@ export function getAvatarFraming(file: File): AvatarFraming | undefined {
  * ~4.5 MB request cap). The server later checks the object exists and rebuilds the path itself —
  * the path is never taken from the client.
  */
-async function uploadAvatarOriginal(original: File): Promise<boolean> {
+async function uploadAvatarOriginal(original: File, ownerId?: string): Promise<boolean> {
   try {
     const supabase = createClient();
     const {
@@ -61,7 +61,7 @@ async function uploadAvatarOriginal(original: File): Promise<boolean> {
 
     const { error } = await supabase.storage
       .from(AVATAR_ORIGINALS_BUCKET)
-      .upload(avatarOriginalPath(user.id), original, {
+      .upload(avatarOriginalPath(ownerId ?? user.id), original, {
         contentType: original.type,
         upsert: true,
       });
@@ -97,11 +97,14 @@ async function uploadAvatarOriginal(original: File): Promise<boolean> {
 export async function appendAvatarToFormData(
   formData: FormData,
   avatar: File | undefined,
+  /** Admin panel: the profile being edited (the original goes to THEIR folder, which the admin
+   * storage policy allows); omitted = the signed-in member's own. */
+  ownerId?: string,
 ): Promise<boolean> {
   if (!avatar) return true;
 
   const framing = framingByFile.get(avatar);
-  if (framing?.original && !(await uploadAvatarOriginal(framing.original))) return false;
+  if (framing?.original && !(await uploadAvatarOriginal(framing.original, ownerId))) return false;
 
   formData.append('avatar', avatar);
   if (framing) formData.append('avatarCrop', JSON.stringify(framing.crop));

@@ -175,12 +175,6 @@
           "gotIt": "Got it",
           "applyToJoin": "Apply to join",
           "close": "Close",
-          "directory": {
-            "title": "Mindsetter Directory is coming soon",
-            "body": "Soon, you’ll be able to explore Mindsetters on the platform, book 1:1 sessions, and invite them to your own peer-to-peer events.",
-            "signedIn": "We’ll email you at your registered address as soon as the directory is live.",
-            "guest": "Apply to join, and we’ll notify you when the directory is ready."
-          },
           "events": {
             "title": "Mindsetis Events are coming soon",
             "body": "Soon, you’ll be able to explore and join peer-to-peer events, including masterminds, brainstorming sessions, business case discussions, and Sensessions. As a Mindsetter, you’ll also be able to create and host your own events.",
@@ -249,14 +243,7 @@
             "location": "Stockholm, Sweden",
             "languages": "EN / SV"
           }
-        ],
-        "directoryDialog": {
-          "title": "Mindsetter Directory launches soon",
-          "lead": "We’re curating an exclusive network of top founders and C-level leaders.",
-          "body": "Want to be featured as a Mindsetter? Join Mindsetis as a member and submit your application. Full directory access opens right after profile moderation.",
-          "cta": "Apply to become a Mindsetter",
-          "close": "Got it"
-        }
+        ]
       },
       "events": {
         "eyebrow": "MINDSETIS EVENTS",
@@ -1384,18 +1371,9 @@
           "title": "Example pages are on the way",
           "body": "We'll show you a finished Mindsetter page here, so you can see what yours could look like before you fill anything in."
         },
-        "exploreCommunity": {
-          "body": "You’ll be able to explore our network & events, filter by expertise and format, and find exact matches for your challenges.",
-          "emailPromise": "We’ll send an email to the address you used during registration as soon as it’s ready.",
-          "title": "Network & events directory is coming soon"
-        },
         "findEvent": {
           "body": "Community events you can join — some open to every member, some invite-only.",
           "title": "Events are on the way"
-        },
-        "findMindsetter": {
-          "body": "Tell us what you're working through, and we'll point you at the Mindsetters who've been there.",
-          "title": "Matching is on the way"
         },
         "interviews": {
           "title": "Interviews are on the way",
@@ -1777,7 +1755,11 @@
     "yearRequired": "Year is required.",
     "yearToMax": "End year must be at most {max} characters.",
     "youtubeHost": "Enter a YouTube link (youtube.com or youtu.be).",
-    "youtubeVideo": "Link to a single YouTube video (a watch, youtu.be or Shorts link) — not a channel or playlist."
+    "youtubeVideo": "Link to a single YouTube video (a watch, youtu.be or Shorts link) — not a channel or playlist.",
+    "catalogRequestRequired": "Tell us what you're looking for.",
+    "catalogRequestMax": "Your request must be at most {max} characters.",
+    "socialProfileInvalid": "Enter a LinkedIn or Instagram link, or an @handle.",
+    "socialProfileMax": "The profile must be at most {max} characters."
   },
   "legal": {
     "breadcrumb": {
@@ -2230,6 +2212,119 @@
     "seeExample": "See Example",
     "close": "Close"
   },
+  "explore": {
+    "metaTitle": "Explore",
+    "breadcrumb": {
+      "label": "Breadcrumb",
+      "home": "Home",
+      "explore": "Explore",
+      "mindsetters": "Mindsetters",
+      "members": "Members"
+    },
+    "title": {
+      "all": "Explore Mindsetis",
+      "mindsetters": "Find your Mindsetter",
+      "members": "Find a Member"
+    },
+    "subtitle": "Explore our community: book 1-on-1 sessions with Mindsetters, meet active Members, and join live Events for networking & collaborative learning.",
+    "promo": {
+      "sessions": {
+        "title": "Book 1-on-1 Sessions",
+        "body": "Consult with experienced founders & C-levels. Get personalized insights for your business challenges.",
+        "bodyMobile": "Consult with Mindsetters on your toughest business challenges."
+      },
+      "events": {
+        "title": "Join Events",
+        "body": "Interactive sessions, workshops & meetups designed for networking & collaborative learning.",
+        "bodyMobile": "Live masterminds, brain labs and dinners in small groups."
+      },
+      "community": {
+        "title": "Who else in community",
+        "body": "Participants who join events and book 1-on-1 consultations with Mindsetters to learn and build connections.",
+        "bodyMobile": "Meet founders and operators from your industry."
+      }
+    },
+    "tabs": {
+      "label": "Catalog sections",
+      "all": "All",
+      "mindsetters": "Mindsetters",
+      "members": "Members",
+      "events": "Events"
+    },
+    "search": {
+      "label": "Search the catalog",
+      "placeholder": "Search by nickname, role, topic…",
+      "submit": "Search",
+      "clear": "Clear search"
+    },
+    "aiSearch": "AI Search",
+    "aiSearchShort": "AI",
+    "filters": {
+      "button": "Filters",
+      "title": "Filters",
+      "close": "Close filters",
+      "clearAll": "Clear all",
+      "clearAllCount": "Clear all ({count})",
+      "showResults": "Show results",
+      "chooseInterests": "Choose your interests",
+      "allInterests": "All",
+      "searchPlaceholder": "Search",
+      "noOptions": "Nothing found",
+      "selectedCount": "{count} selected",
+      "groups": {
+        "interests": "Interests",
+        "industry": "Industry",
+        "country": "Country",
+        "languages": "Languages"
+      },
+      "description": "Narrow the catalog by interests, industry, country and languages.",
+      "applied": "Applied filters",
+      "remove": "Remove filter: {label}"
+    },
+    "sections": {
+      "mindsetters": "Mindsetters",
+      "members": "Members",
+      "seeAllMindsetters": "See all Mindsetters",
+      "seeAllMembers": "See all Members"
+    },
+    "card": {
+      "verified": "Verified",
+      "roleAtCompany": "{role} at {company}",
+      "topicsMore": "+{count}",
+      "languagesMore": "{codes} + {count}"
+    },
+    "loadMore": {
+      "button": "Load more",
+      "loading": "Loading…",
+      "error": "We couldn't load more people. Please try again.",
+      "retry": "Try again"
+    },
+    "empty": {
+      "filteredTitle": "No one matches your search",
+      "filteredBody": "Try different keywords or remove some filters.",
+      "clear": "Clear filters",
+      "plainTitle": "No one here yet",
+      "plainBody": "New people join the community every day. Check back soon."
+    },
+    "request": {
+      "title": "Didn't find what you're looking for?",
+      "subtitle": "Whether you're looking for a specific expert, a custom event topic, or just need help navigating the community — tell us what you need and we'll guide you.",
+      "subtitleMobile": "Tell us what you need and we'll guide you: a specific expert, a custom event topic, or help navigating the community.",
+      "requestLabel": "Your Request",
+      "requestPlaceholder": "Describe your task, the expertise you need, or what you're trying to find...",
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "name@company.com",
+      "socialLabel": "LinkedIn or Instagram Profile",
+      "socialPlaceholder": "linkedin.com/in/username or @handle",
+      "submit": "Submit Request",
+      "successTitle": "Thank you!",
+      "successSubtitle": "Your request has been received.",
+      "successBody": "We will review your request and reach out to you via Email or Social Profile with recommendations.",
+      "error": "Could not send your request. Please try again.",
+      "honeypotLabel": "Leave this field empty",
+      "rateLimited": "Too many requests. Please try again in a few minutes."
+    }
+  },
   "catalog": {
     "industries": {
       "consulting": "Consulting",
@@ -2295,6 +2390,425 @@
       "wine-spirits": "Wine & Spirits",
       "yachting": "Yachting",
       "yoga": "Yoga"
+    }
+  },
+  "admin": {
+    "meta": {
+      "title": "Admin"
+    },
+    "timezoneNote": "Times are in UTC.",
+    "nav": {
+      "label": "Admin navigation",
+      "title": "Admin",
+      "overview": "Overview",
+      "users": "Users",
+      "ambassadors": "Ambassador applications",
+      "contacts": "Leads & subscribers",
+      "audit": "Activity log",
+      "menuLink": "Admin panel",
+      "badge": "{count} waiting",
+      "home": "Home page",
+      "requests": "Catalog requests"
+    },
+    "overview": {
+      "title": "Overview",
+      "members": "Members",
+      "mindsetters": "Mindsetters",
+      "newThisWeek": "New in the last 7 days",
+      "verified": "Verified",
+      "unpublished": "Hidden Mindsetter pages",
+      "blocked": "Blocked",
+      "pendingIndustries": "Custom industries to review",
+      "newAmbassadors": "New ambassador applications",
+      "newsletter": "Newsletter subscribers",
+      "leads": "Leads",
+      "waitlist": "Waitlist",
+      "recent": "Recent activity",
+      "viewAll": "View all",
+      "description": "What needs your attention and how the community is growing.",
+      "groups": {
+        "attention": "Needs attention",
+        "people": "People",
+        "contacts": "Contacts"
+      },
+      "allClear": "All clear",
+      "review": "Review",
+      "newRequests": "New catalog requests"
+    },
+    "users": {
+      "title": "Users",
+      "searchLabel": "Search",
+      "searchPlaceholder": "Name, username, email or company",
+      "apply": "Apply",
+      "reset": "Reset",
+      "any": "Any",
+      "filters": {
+        "type": "Type",
+        "verification": "Verification",
+        "published": "Page",
+        "blocked": "Account",
+        "industry": "Own industry"
+      },
+      "type": {
+        "member": "Member",
+        "mindsetter": "Mindsetter"
+      },
+      "verification": {
+        "unverified": "Unverified",
+        "pending": "Pending",
+        "verified": "Verified",
+        "rejected": "Rejected"
+      },
+      "published": {
+        "yes": "Published",
+        "no": "Hidden"
+      },
+      "blocked": {
+        "yes": "Blocked",
+        "no": "Active"
+      },
+      "columns": {
+        "user": "User",
+        "type": "Type",
+        "status": "Status",
+        "joined": "Joined",
+        "lastSignIn": "Last sign-in"
+      },
+      "badges": {
+        "admin": "Admin",
+        "industryPending": "Industry to review"
+      },
+      "count": "{count, plural, one {# user} other {# users}}",
+      "empty": "No users match these filters.",
+      "never": "Never",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "industry": {
+        "pending": "Waiting for review"
+      },
+      "description": "Everyone registered on Mindsetis."
+    },
+    "user": {
+      "back": "All users",
+      "openPublic": "Open public page",
+      "fields": {
+        "email": "Email",
+        "username": "Username",
+        "type": "Type",
+        "verification": "Verification",
+        "page": "Public page",
+        "account": "Account",
+        "staffRole": "Team role",
+        "joined": "Joined",
+        "lastSignIn": "Last sign-in",
+        "onboardingStep": "Registration step",
+        "company": "Company",
+        "role": "Role",
+        "location": "Location",
+        "languages": "Languages",
+        "industries": "Industries",
+        "customIndustry": "Own industry (“Other”)",
+        "bio": "Bio"
+      },
+      "noPage": "No Mindsetter page",
+      "none": "—",
+      "customIndustryStatus": {
+        "pending": "waiting for review",
+        "approved": "approved",
+        "rejected": "rejected"
+      },
+      "actions": {
+        "title": "Actions",
+        "verify": "Mark as Verified",
+        "unverify": "Remove Verified",
+        "verifyHint": "Shows the Verified badge. Booking, events and invites will rely on it when they launch.",
+        "publish": "Publish page",
+        "unpublish": "Hide page",
+        "publishHint": "Visitors, guests included, see published pages only. A hidden person leaves the catalog, and only they and the team can open their page.",
+        "block": "Block account",
+        "unblock": "Unblock account",
+        "blockHint": "A blocked account disappears from the site and can’t act in the app.",
+        "approveIndustry": "Approve industry",
+        "rejectIndustry": "Reject industry",
+        "industryHint": "The own industry is shown on the profile only after approval.",
+        "makeAdmin": "Make admin",
+        "removeAdmin": "Remove admin role",
+        "adminHint": "Admins open this panel: every user, their emails and the contact lists.",
+        "saved": "Saved",
+        "cancel": "Cancel",
+        "confirmBlockTitle": "Block this account?",
+        "confirmBlockBody": "Their profile and public page disappear from the site, and they can’t act in the app until you unblock them.",
+        "confirmBlock": "Block",
+        "confirmAdminTitle": "Give admin access?",
+        "confirmAdminBody": "This person will see every user, their emails and the contact lists, and will be able to change any account.",
+        "confirmAdmin": "Make admin",
+        "confirmRemoveAdminTitle": "Remove admin access?",
+        "confirmRemoveAdminBody": "This person will no longer be able to open the admin panel.",
+        "confirmRemoveAdmin": "Remove",
+        "moderationTitle": "Moderation",
+        "accessTitle": "Access & safety",
+        "verifyTitle": "Verification",
+        "publishTitle": "Public page",
+        "industryTitle": "Own industry",
+        "blockTitle": "Account access",
+        "adminTitle": "Admin role"
+      },
+      "history": "Activity",
+      "sections": {
+        "account": "Account",
+        "profile": "Profile"
+      },
+      "editProfile": "Edit profile"
+    },
+    "edit": {
+      "editing": "Editing as admin",
+      "note": "Changes go live as soon as you save. Every change is recorded in the activity log.",
+      "backToCard": "Back to the card",
+      "allSections": "All sections"
+    },
+    "ambassadors": {
+      "title": "Ambassador applications",
+      "all": "All",
+      "status": {
+        "new": "New",
+        "reviewed": "Reviewed",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "statusLabel": "Status",
+      "applicant": {
+        "guest": "Guest",
+        "member": "Member",
+        "mindsetter": "Mindsetter"
+      },
+      "questions": {
+        "eventExperience": "Events and moderation experience",
+        "communities": "Business clubs and communities",
+        "communitiesFeedback": "What worked, what they’d change"
+      },
+      "noAnswer": "No answer",
+      "openUser": "Open user",
+      "empty": "No applications.",
+      "export": "Export CSV",
+      "saved": "Status saved",
+      "description": "Applications from the Ambassadors section of the home page.",
+      "searchPlaceholder": "Name or email",
+      "filters": {
+        "type": "Applicant"
+      }
+    },
+    "contacts": {
+      "title": "Leads & subscribers",
+      "empty": "Nothing here yet.",
+      "lists": {
+        "leads": {
+          "title": "Leads",
+          "hint": "Emails typed on the Apply to Join page (/join) on the way to sign-up. The status shows where each person is now, from the account with the same email."
+        },
+        "newsletter": {
+          "title": "Newsletter",
+          "hint": "Subscribed in the site footer."
+        },
+        "waitlist": {
+          "title": "Waitlist",
+          "hint": "Left on the coming-soon page before the launch."
+        }
+      },
+      "columns": {
+        "email": "Email",
+        "status": "Registration",
+        "signed_up_at": "Account created",
+        "locale": "Language",
+        "first_name": "First name",
+        "social_link": "Social link",
+        "created_at": "Date"
+      },
+      "leadStatus": {
+        "no_account": "Email only",
+        "unconfirmed": "Email not confirmed",
+        "confirmed": "Profile not finished",
+        "completed": "Registered"
+      },
+      "description": "Emails collected on the site.",
+      "searchPlaceholder": "Email",
+      "searchPlaceholderWaitlist": "Email or first name",
+      "filters": {
+        "status": "Registration",
+        "language": "Language"
+      },
+      "listsLabel": "Lists"
+    },
+    "home": {
+      "title": "Home page",
+      "description": "Texts, cards and links of the public home page. Changes go live as soon as you save.",
+      "openSite": "Open the home page",
+      "builtIn": "Built-in copy",
+      "edited": "Edited {date}",
+      "blocks": {
+        "hero": "Hero",
+        "whatIsMindsetis": "What is Mindsetis",
+        "threeWays": "Three ways to start",
+        "aiSearch": "AI search",
+        "topMindsetters": "Top Mindsetters",
+        "events": "Events",
+        "originals": "Mindsetis Originals",
+        "ambassadors": "Ambassadors",
+        "faq": "FAQ",
+        "links": "Footer links"
+      },
+      "editor": {
+        "back": "All blocks",
+        "cardLinks": "Card links",
+        "cardLinksHint": "Where each built-in card leads: a page of this site starting with / (for example /mindsetters/anna) or a full https:// link. Empty = the default: the founder’s card opens her page, the others open the Mindsetters catalog. Used while no people are picked above — picked people’s cards always open their own pages.",
+        "cardLinkFounderPlaceholder": "Default: her own page (/mindsetters/anakondra)",
+        "cardLinkPlaceholder": "Default: the Mindsetters catalog",
+        "texts": "Texts",
+        "textsHint": "An empty field shows the built-in text (in grey). Spanish left empty shows the built-in Spanish text.",
+        "english": "English",
+        "spanish": "Spanish",
+        "changed": "Changed",
+        "reset": "Reset",
+        "save": "Save changes",
+        "saved": "Saved — the site shows it now",
+        "fixErrors": "Some fields need fixing",
+        "listHint": "Add, remove and reorder. An empty Spanish field shows the English text.",
+        "resetList": "Back to built-in",
+        "add": "Add",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "remove": "Remove",
+        "photo": "Photo",
+        "videoLink": "Video link",
+        "videoLinkHint": "Opens when the card is clicked. Empty = no video.",
+        "regions": "Regions",
+        "country": "Country",
+        "video": "Video",
+        "videoHint": "A YouTube or Vimeo link plays instead of the built-in video. Empty = the built-in video.",
+        "people": "People in the row",
+        "peopleHint": "Pick Mindsetters with a published page; each card shows their own profile. Nobody picked = the built-in sample cards.",
+        "search": "Search Mindsetters by name, nickname or email",
+        "noResults": "No Mindsetters found",
+        "hiddenPage": "Page hidden — not shown",
+        "noPeople": "Nobody picked — the row shows the built-in cards."
+      },
+      "lists": {
+        "aiSearch_popularSearches": "Popular searches",
+        "events_cards": "Event cards",
+        "originals_cards": "Originals cards",
+        "originals_topics": "Topic chips",
+        "ambassadors_cards": "Ambassador cards",
+        "faq_items": "Questions"
+      },
+      "regions": {
+        "usa": "USA",
+        "europe": "Europe",
+        "latam": "LATAM",
+        "northAmerica": "North America",
+        "asia": "Asia"
+      },
+      "links": {
+        "description": "Social links in the site footer. Empty = the built-in link.",
+        "linkedin": "LinkedIn",
+        "instagram": "Instagram",
+        "threads": "Threads",
+        "youtube": "YouTube"
+      }
+    },
+    "audit": {
+      "title": "Activity log",
+      "empty": "No activity yet.",
+      "columns": {
+        "when": "When",
+        "who": "Who",
+        "action": "Action",
+        "target": "Target"
+      },
+      "actions": {
+        "user_verify": "Marked as Verified",
+        "user_unverify": "Removed Verified",
+        "user_publish": "Published the page",
+        "user_unpublish": "Hid the page",
+        "user_block": "Blocked the account",
+        "user_unblock": "Unblocked the account",
+        "user_photo_waive": "Allowed without a photo",
+        "user_photo_require": "Required a photo again",
+        "user_industry_approve": "Approved the own industry",
+        "user_industry_reject": "Rejected the own industry",
+        "user_admin_grant": "Gave admin access",
+        "user_admin_revoke": "Removed admin access",
+        "ambassador_status": "Changed an ambassador application status",
+        "user_profile_edit": "Edited the profile",
+        "home_edit": "Edited the home page",
+        "unknown": "Other change",
+        "catalog_request_status": "Changed a catalog request status"
+      },
+      "description": "Every change made by the team.",
+      "homeTarget": "Home page",
+      "searchPlaceholder": "Name, @username or email",
+      "searchLabel": "Person",
+      "filters": {
+        "group": "Type of change",
+        "actor": "Admin"
+      },
+      "groups": {
+        "moderation": "User moderation",
+        "profile": "Profile edits",
+        "home": "Home page",
+        "roles": "Roles",
+        "ambassador": "Ambassador applications",
+        "request": "Catalog requests"
+      }
+    },
+    "errors": {
+      "generic": "Something went wrong. Please try again."
+    },
+    "requests": {
+      "title": "Catalog requests",
+      "description": "Sent from “Didn’t find what you’re looking for?” at the bottom of the catalog. No email goes out — reply by email or on the social profile.",
+      "all": "All",
+      "status": {
+        "new": "New",
+        "in_progress": "In progress",
+        "done": "Done"
+      },
+      "statusLabel": "Status",
+      "saved": "Status saved",
+      "empty": "No requests yet.",
+      "export": "Export CSV",
+      "openUser": "Open user",
+      "sender": {
+        "guest": "Guest",
+        "account": "Signed in"
+      },
+      "fields": {
+        "social": "LinkedIn / Instagram",
+        "context": "Catalog view"
+      },
+      "allCatalog": "Catalog, no filters",
+      "searchPlaceholder": "Request text or email",
+      "filters": {
+        "sender": "Sender",
+        "language": "Language"
+      }
+    },
+    "list": {
+      "searchLabel": "Search",
+      "any": "Any",
+      "apply": "Apply",
+      "reset": "Reset",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "perPage": "Per page",
+      "showing": "Showing {from}–{to} of {total}",
+      "paginationLabel": "Pagination",
+      "exportExcel": "Export to Excel",
+      "exportCsv": "CSV",
+      "language": {
+        "en": "English",
+        "es": "Spanish"
+      }
     }
   }
 }

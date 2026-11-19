@@ -82,15 +82,24 @@ export default async function Header({ variant = 'full' }: HeaderProps) {
   } | null = null;
 
   let mindsetterStep: number | null = null;
+  let isAdmin = false;
 
   if (user) {
     const supabase = await createClient();
-    const { data } = await supabase
-      .from('profiles')
-      .select('username, account_type, avatar_url, full_name, verification_status, onboarding_step')
-      .eq('id', user.id)
-      .maybeSingle();
+    // The staff row is the caller's own (RLS `staff_roles_read_own_or_staff`) — it only decides
+    // whether the account menu shows "Admin panel"; the panel itself re-checks the role.
+    const [{ data }, { data: staffRow }] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select(
+          'username, account_type, avatar_url, full_name, verification_status, onboarding_step',
+        )
+        .eq('id', user.id)
+        .maybeSingle(),
+      supabase.from('staff_roles').select('role').eq('user_id', user.id).maybeSingle(),
+    ]);
     profile = data;
+    isAdmin = staffRow?.role === 'admin';
 
     // Only a complete Member can be mid-way through the Mindsetter wizard, so only they pay for
     // the extra lookup ("Upgrade" vs. "Continue Registration", Release-2 П5).
@@ -139,6 +148,7 @@ export default async function Header({ variant = 'full' }: HeaderProps) {
                 displayName={profile.full_name?.trim() || profile.username}
                 isVerified={profile.verification_status === 'verified'}
                 email={user?.email ?? ''}
+                isAdmin={isAdmin}
               />
 
               {/* A4 "beacon" CTA — state from `lib/auth/cta-state.ts`, mapped to (label,

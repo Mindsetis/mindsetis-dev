@@ -15,6 +15,7 @@ import {
 import { saveNumbersSection } from '@/app/[locale]/(app)/dashboard/profile/actions';
 import { saveNumbers } from '@/app/[locale]/(app)/mindsetter-onboarding/actions';
 import { applyActionFailure } from '@/components/auth/applyFieldErrors';
+import { targetFields, useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { CollapsibleCard, DeleteIcon } from '@/components/mindsetter-onboarding/CollapsibleCard';
@@ -185,6 +186,7 @@ export function NumbersForm({ initialNumbers, nextHref, editMode }: NumbersFormP
   const t = useTranslations('mindsetterOnboarding');
   const router = useRouter();
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
   const [formError, setFormError] = useState<FormBanner>(null);
 
   // Cabinet mode relaxes the wizard's "at least one" rule so this optional section can be saved
@@ -214,7 +216,9 @@ export function NumbersForm({ initialNumbers, nextHref, editMode }: NumbersFormP
   const onSubmit = form.handleSubmit(async (values, event) => {
     setFormError(null);
 
-    const result = editMode ? await saveNumbersSection(values) : await saveNumbers(values);
+    const result = editMode
+      ? await saveNumbersSection({ ...values, ...targetFields(editTarget) })
+      : await saveNumbers(values);
     if (!result.ok) {
       setFormError(applyActionFailure(form, result.error, event));
       return;
@@ -265,7 +269,7 @@ export function NumbersForm({ initialNumbers, nextHref, editMode }: NumbersFormP
         ) : null}
 
         <StepActions
-          onCancel={() => router.push('/dashboard/profile')}
+          onCancel={() => router.push(editTarget.sectionsHref)}
           editMode={editMode}
           isSubmitting={form.formState.isSubmitting}
           className={fields.length < MAX_NUMBERS ? 'mt-[-4px] md:mt-[-8px]' : undefined}

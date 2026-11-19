@@ -14,6 +14,7 @@ import {
 
 import { saveHelp } from '@/app/[locale]/(app)/mindsetter-onboarding/actions';
 import { applyActionFailure } from '@/components/auth/applyFieldErrors';
+import { targetFields, useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { CollapsibleCard, DeleteIcon } from '@/components/mindsetter-onboarding/CollapsibleCard';
@@ -199,6 +200,7 @@ export function HelpForm({ initialExpertise, editMode, nextHref }: HelpFormProps
   const t = useTranslations('mindsetterOnboarding');
   const router = useRouter();
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
   const [formError, setFormError] = useState<FormBanner>(null);
 
   const form: UseFormReturn<HelpStepInput> = useForm<HelpStepInput>({
@@ -224,7 +226,7 @@ export function HelpForm({ initialExpertise, editMode, nextHref }: HelpFormProps
   const onSubmit = form.handleSubmit(async (values, event) => {
     setFormError(null);
 
-    const result = await saveHelp(values);
+    const result = await saveHelp({ ...values, ...targetFields(editTarget) });
     if (!result.ok) {
       setFormError(applyActionFailure(form, result.error, event));
       return;
@@ -274,7 +276,7 @@ export function HelpForm({ initialExpertise, editMode, nextHref }: HelpFormProps
         {/* Direct child of the `<form>` — see the same note in `RolesForm`: wrapped together with
             the "Add expertise" button, the sticky bar had no room to pin. */}
         <StepActions
-          onCancel={() => router.push('/dashboard/profile')}
+          onCancel={() => router.push(editTarget.sectionsHref)}
           editMode={editMode}
           isSubmitting={form.formState.isSubmitting}
         />

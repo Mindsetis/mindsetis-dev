@@ -11,6 +11,7 @@ import {
   saveReelLife,
   uploadReelLifePhoto,
 } from '@/app/[locale]/(app)/mindsetter-onboarding/actions';
+import { targetFields, useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { SortableList } from '@/components/mindsetter-onboarding/SortableList';
@@ -228,6 +229,7 @@ export function ReelLifeForm({ initialPhotos, nextHref, editMode }: ReelLifeForm
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
 
   /** The saved photo list as tiles — the state this form starts from, and what Cancel restores. */
   const initialItems = (): ReelLifeItem[] =>
@@ -304,7 +306,7 @@ export function ReelLifeForm({ initialPhotos, nextHref, editMode }: ReelLifeForm
           // WIZARD (unchanged): best-effort immediate cleanup — see `deleteReelLifePhoto`'s own
           // doc comment for why this isn't awaited or blocking: the ordered path list saved via
           // `saveReelLife` is the real source of truth, this just tidies up the orphaned object.
-          void deleteReelLifePhoto({ path: target.path });
+          void deleteReelLifePhoto({ path: target.path, ...targetFields(editTarget) });
         }
       } else if (target?.status === 'uploading') {
         URL.revokeObjectURL(target.previewUrl);
@@ -342,6 +344,7 @@ export function ReelLifeForm({ initialPhotos, nextHref, editMode }: ReelLifeForm
 
       const formData = new FormData();
       formData.append('photo', file);
+      if (editTarget.userId) formData.append('targetUserId', editTarget.userId);
 
       // Deliberately sequential (not `Promise.all`) — photos must upload one at a time in pick
       // order so the resulting tile order matches the order the caller selected them in.
@@ -379,7 +382,7 @@ export function ReelLifeForm({ initialPhotos, nextHref, editMode }: ReelLifeForm
       .filter((item): item is Extract<ReelLifeItem, { status: 'ready' }> => item.status === 'ready')
       .map((item) => item.path);
 
-    const result = await saveReelLife({ reelLife });
+    const result = await saveReelLife({ reelLife, ...targetFields(editTarget) });
 
     if (!result.ok) {
       setSubmitting(false);
@@ -395,7 +398,11 @@ export function ReelLifeForm({ initialPhotos, nextHref, editMode }: ReelLifeForm
     // outlived a save that had already emptied `reel_life`. `allSettled` keeps this best-effort:
     // a delete that fails leaves a recoverable orphan and must not block the exit.
     // No-ops in the wizard, where `pendingDeletions` is always empty.
-    await Promise.allSettled(pendingDeletions.current.map((path) => deleteReelLifePhoto({ path })));
+    await Promise.allSettled(
+      pendingDeletions.current.map((path) =>
+        deleteReelLifePhoto({ path, ...targetFields(editTarget) }),
+      ),
+    );
     pendingDeletions.current = [];
 
     setSubmitting(false);
@@ -539,7 +546,7 @@ export function ReelLifeForm({ initialPhotos, nextHref, editMode }: ReelLifeForm
           // already in Storage and stay there as orphans, same as before: they were never
           // referenced by `reel_life`, so nothing user-visible survives leaving.
           pendingDeletions.current = [];
-          router.push('/dashboard/profile');
+          router.push(editTarget.sectionsHref);
         }}
       />
     </div>

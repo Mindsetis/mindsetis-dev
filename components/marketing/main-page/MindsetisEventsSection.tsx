@@ -4,6 +4,7 @@ import { ChatVoiceAiFillIcon } from '@/components/icons/main-page-icons';
 import { CardSlider } from '@/components/profile/CardSlider';
 import { Button } from '@/components/ui/button';
 import { NotYetAvailable } from '@/components/ui/not-yet-available';
+import { EVENT_PHOTOS } from '@/lib/home-content/catalog';
 import { cn } from '@/lib/utils';
 
 import { GRADIENT_HEADING_CLASSNAME } from './gradient-heading';
@@ -53,13 +54,9 @@ import { SectionEyebrow } from './SectionEyebrow';
  * duplicate, off-canvas copies of whole card rows under the same frame name, and a duplicate can
  * have a working fill where the "live" copy's own is broken. Always `search_nodes` the WHOLE page
  * for every match of the frame's name before concluding an image is genuinely absent. */
-const PHOTOS = [
-  '/images/main-page/event-mastermind.jpg',
-  '/images/main-page/event-anakondra-tank.jpg',
-  '/images/main-page/event-brain-lab.jpg',
-  '/images/main-page/event-chew-chat.jpg',
-  '/images/main-page/event-sensession.jpg',
-];
+// Shared with the admin home-page editor (`lib/home-content/catalog.ts`), which lets each card
+// pick one of these; cards an admin adds without one cycle through them by position.
+const PHOTOS: readonly string[] = EVENT_PHOTOS;
 
 /**
  * "Networking formats we offer" (Mindsetis Events) — Figma `572:5555`/`1258:24047` (heading,
@@ -158,7 +155,7 @@ const PHOTOS = [
  */
 export async function MindsetisEventsSection() {
   const t = await getTranslations('home.main.events');
-  const cards = t.raw('cards') as { name: string; description: string }[];
+  const cards = t.raw('cards') as { name: string; description: string; photo?: string }[];
 
   return (
     <section className="w-full py-16 md:py-20 lg:py-24">
@@ -211,7 +208,7 @@ export async function MindsetisEventsSection() {
           scrollStep="item"
         >
           {cards.map((card, index) => {
-            const photo = PHOTOS[index];
+            const photo = card.photo ?? PHOTOS[index % PHOTOS.length];
             // The gutter is supplied by the track's `scroll-padding` plus a margin on the first and
             // last card — NOT by zero-width spacer items. `MindsetterProfileView.module.css`
             // records why (2026-08-06, `.reviewsTrack`): spacers carry their own snap point a
@@ -225,7 +222,7 @@ export async function MindsetisEventsSection() {
             const isLast = index === cards.length - 1;
             return (
               <div
-                key={card.name}
+                key={`${index}-${card.name}`}
                 className={cn(
                   'flex w-[320px] shrink-0 snap-start flex-col gap-4 md:w-[420px] md:gap-5',
                   isFirst && 'ml-4 sm:ml-6 lg:ml-[max(70px,calc((100%_-_1440px)/2_+_70px))]',

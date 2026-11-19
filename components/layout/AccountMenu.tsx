@@ -1,5 +1,6 @@
 'use client';
 
+import { ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, useTransition } from 'react';
 
@@ -32,6 +33,8 @@ export type AccountMenuProps = {
   isVerified: boolean;
   /** The account's email — prefills the Help & Support dialog. */
   email: string;
+  /** Shows the "Admin panel" item (admin role only; the panel re-checks it). */
+  isAdmin?: boolean;
 };
 
 /**
@@ -73,8 +76,10 @@ export function AccountMenu({
   displayName,
   isVerified,
   email,
+  isAdmin = false,
 }: AccountMenuProps) {
   const t = useTranslations('nav.accountMenu');
+  const tAdmin = useTranslations('admin.nav');
   const router = useRouter();
   const { guard } = useUnsavedChanges();
   const [isSigningOut, startSignOut] = useTransition();
@@ -140,6 +145,7 @@ export function AccountMenu({
           onSignOut={handleSignOut}
           isSigningOut={isSigningOut}
           onOpenHelp={() => setHelpOpen(true)}
+          isAdmin={isAdmin}
           trigger={
             <button
               type="button"
@@ -208,6 +214,15 @@ export function AccountMenu({
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
+
+            {isAdmin ? (
+              <DropdownMenuItem asChild>
+                <GuardedLink href="/admin">
+                  <ShieldCheck className="size-[19px] shrink-0 opacity-75" aria-hidden="true" />
+                  {tAdmin('menuLink')}
+                </GuardedLink>
+              </DropdownMenuItem>
+            ) : null}
 
             <DropdownMenuItem asChild>
               <GuardedLink href="/dashboard/settings">

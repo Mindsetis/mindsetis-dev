@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 
 import { saveSocialLinks } from '@/app/[locale]/(app)/dashboard/profile/actions';
 import { applyActionFailure } from '@/components/auth/applyFieldErrors';
+import { targetFields, useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { StepActions } from '@/components/mindsetter-onboarding/StepActions';
@@ -56,6 +57,7 @@ export function SocialLinksForm({ initialSocials, nextHref }: SocialLinksFormPro
   const t = useTranslations('auth');
   const router = useRouter();
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
   const [formError, setFormError] = useState<FormBanner>(null);
 
   const form = useForm<SocialLinksInput>({
@@ -82,7 +84,7 @@ export function SocialLinksForm({ initialSocials, nextHref }: SocialLinksFormPro
     setFormError(null);
 
     // Plain object, not FormData — no file fields here, and `createAction` accepts either.
-    const result = await saveSocialLinks(values);
+    const result = await saveSocialLinks({ ...values, ...targetFields(editTarget) });
     if (!result.ok) {
       setFormError(applyActionFailure(form, result.error, event));
       return;
@@ -150,7 +152,7 @@ export function SocialLinksForm({ initialSocials, nextHref }: SocialLinksFormPro
         </div>
 
         <StepActions
-          onCancel={() => router.push('/dashboard/profile')}
+          onCancel={() => router.push(editTarget.sectionsHref)}
           editMode
           isSubmitting={form.formState.isSubmitting}
         />

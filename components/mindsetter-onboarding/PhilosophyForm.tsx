@@ -8,6 +8,7 @@ import { useForm, type UseFormReturn, useWatch } from 'react-hook-form';
 import { savePhilosophySection } from '@/app/[locale]/(app)/dashboard/profile/actions';
 import { savePhilosophy } from '@/app/[locale]/(app)/mindsetter-onboarding/actions';
 import { applyActionFailure } from '@/components/auth/applyFieldErrors';
+import { targetFields, useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { StepActions } from '@/components/mindsetter-onboarding/StepActions';
@@ -58,6 +59,7 @@ export function PhilosophyForm({
   const t = useTranslations('mindsetterOnboarding');
   const router = useRouter();
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
   const [formError, setFormError] = useState<FormBanner>(null);
 
   const form: UseFormReturn<PhilosophyStepInput> = useForm<PhilosophyStepInput>({
@@ -81,7 +83,9 @@ export function PhilosophyForm({
   const onSubmit = form.handleSubmit(async (values, event) => {
     setFormError(null);
 
-    const result = editMode ? await savePhilosophySection(values) : await savePhilosophy(values);
+    const result = editMode
+      ? await savePhilosophySection({ ...values, ...targetFields(editTarget) })
+      : await savePhilosophy(values);
     if (!result.ok) {
       setFormError(applyActionFailure(form, result.error, event));
       return;
@@ -168,7 +172,7 @@ export function PhilosophyForm({
         <StepActions
           editMode={editMode}
           isSubmitting={form.formState.isSubmitting}
-          onCancel={() => router.push('/dashboard/profile')}
+          onCancel={() => router.push(editTarget.sectionsHref)}
         />
       </form>
     </Form>

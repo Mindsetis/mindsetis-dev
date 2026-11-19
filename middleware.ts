@@ -50,15 +50,9 @@ const PROTECTED_PREFIXES = [
   // Listed here too (not just checked inside the page) so an anonymous caller who guesses the
   // URL is bounced to `/login` before rendering, same defense-in-depth as every other entry.
   '/join-applied',
-  // `/members/[username]` (Member profile view, stage 1.6 — renamed from `/profile/[username]`,
-  // then from `/member/[username]`): visible to any REGISTERED member, not anonymous visitors —
-  // product decision, deliberately not restricted to the profile's own owner (the owner just
-  // gets the `preview` banner there instead of a separate self-view route). Mindsetters are
-  // redirected off it to the unauthenticated-public spec-§5.4 `/mindsetters/[username]`, which
-  // is NOT in this list. Distinct from `/member-profile` above (the registration-wizard
-  // editing form) — `matchesPrefix` requires an exact match or a `/` boundary, so the two
-  // prefixes don't collide.
-  '/members',
+  // `/members/[username]` is NOT here any more: since 19.11.2026 a Member's page is open to
+  // guests too (owner's decision), read for them through the `public_member_page` database
+  // function, which returns only the page's own fields — see that page's doc comment.
 ];
 
 /**
@@ -351,6 +345,14 @@ export default async function middleware(request: NextRequest): Promise<NextResp
     url.search = '';
     const returnTo = loginReturnPath(rest);
     if (returnTo) url.searchParams.set('redirectTo', returnTo);
+    return redirectWithCookies(url, response);
+  }
+
+  // The admin panel is English only (owner's decision 19.11.2026): `/es/admin…` goes to the
+  // same page without the locale prefix, query string kept.
+  if (locale !== routing.defaultLocale && matchesPrefix(rest, STAFF_PREFIXES)) {
+    const url = request.nextUrl.clone();
+    url.pathname = localePath(routing.defaultLocale, rest);
     return redirectWithCookies(url, response);
   }
 

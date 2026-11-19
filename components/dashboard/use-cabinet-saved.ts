@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
+import { useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { toast } from '@/components/ui/sonner';
 import { useRouter } from '@/i18n/navigation';
 import {
@@ -42,7 +43,11 @@ export function useCabinetSaved(): (nextHref?: string) => void {
   const router = useRouter();
   // Release 4 П2: the owner came in through their public profile's "Edit" (`?from=profile`, see
   // `lib/profile/return-to-profile.ts`), so a save takes them back there instead of onward.
-  const returnToProfile = isReturnToProfile(useSearchParams().get(RETURN_TO_PROFILE_PARAM));
+  // Never in the admin panel (`ProfileEditTargetProvider`): that "own profile" would be the
+  // admin's, not the person being edited.
+  const editingSomeoneElse = Boolean(useProfileEditTarget().userId);
+  const fromParam = useSearchParams().get(RETURN_TO_PROFILE_PARAM);
+  const returnToProfile = !editingSomeoneElse && isReturnToProfile(fromParam);
 
   return (nextHref) => {
     toast.success(t('saved'));

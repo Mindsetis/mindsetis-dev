@@ -7,6 +7,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { saveHeroSection } from '@/app/[locale]/(app)/dashboard/profile/actions';
 import { applyActionFailure } from '@/components/auth/applyFieldErrors';
+import { useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { CityCombobox, type CitySelection } from '@/components/geo/CityCombobox';
@@ -105,6 +106,7 @@ export function HeroForm({
   const locale = useLocale();
   const router = useRouter();
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
   const [formError, setFormError] = useState<FormBanner>(null);
 
   // A photo is only mandatory when the profile doesn't already have one — editing must never
@@ -199,7 +201,7 @@ export function HeroForm({
     // the photo was edited in the re-crop editor this also uploads the uncropped original
     // (straight to Storage, it's too big for the action body) and adds the frame. `false` = that
     // upload failed; nothing was sent, so there is nothing to roll back.
-    if (!(await appendAvatarToFormData(formData, values.avatar))) {
+    if (!(await appendAvatarToFormData(formData, values.avatar, editTarget.userId))) {
       setFormError(t('memberProfile.photo.saveError'));
       return;
     }
@@ -209,6 +211,7 @@ export function HeroForm({
     for (const industry of values.industries) formData.append('industries', industry);
     if (values.industryCustom) formData.append('industryCustom', values.industryCustom);
 
+    if (editTarget.userId) formData.append('targetUserId', editTarget.userId);
     const result = await saveHeroSection(formData);
     if (!result.ok) {
       setFormError(applyActionFailure(form, result.error, event));
@@ -608,7 +611,7 @@ export function HeroForm({
         <StepActions
           editMode
           isSubmitting={form.formState.isSubmitting}
-          onCancel={() => router.push('/dashboard/profile')}
+          onCancel={() => router.push(editTarget.sectionsHref)}
         />
       </form>
     </Form>

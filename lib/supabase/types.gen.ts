@@ -133,6 +133,53 @@ export type Database = {
           },
         ]
       }
+      catalog_requests: {
+        Row: {
+          catalog_context: string | null
+          created_at: string
+          email: string
+          id: string
+          locale: string
+          request: string
+          social_profile: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          catalog_context?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          locale?: string
+          request: string
+          social_profile?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          catalog_context?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          locale?: string
+          request?: string
+          social_profile?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalog_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_events: {
         Row: {
           created_at: string
@@ -477,6 +524,33 @@ export type Database = {
         }
         Relationships: []
       }
+      homepage_blocks: {
+        Row: {
+          block: string
+          content: Json
+          created_at: string
+          id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          block: string
+          content?: Json
+          created_at?: string
+          id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          block?: string
+          content?: Json
+          created_at?: string
+          id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       homepage_waitlist: {
         Row: {
           created_at: string
@@ -648,6 +722,7 @@ export type Database = {
           languages: string[] | null
           last_name: string | null
           onboarding_step: number | null
+          page_hidden: boolean
           photo_requirement_waived: boolean
           region_code: string | null
           region_name: string | null
@@ -687,6 +762,7 @@ export type Database = {
           languages?: string[] | null
           last_name?: string | null
           onboarding_step?: number | null
+          page_hidden?: boolean
           photo_requirement_waived?: boolean
           region_code?: string | null
           region_name?: string | null
@@ -726,6 +802,7 @@ export type Database = {
           languages?: string[] | null
           last_name?: string | null
           onboarding_step?: number | null
+          page_hidden?: boolean
           photo_requirement_waived?: boolean
           region_code?: string | null
           region_name?: string | null
@@ -881,6 +958,39 @@ export type Database = {
           },
         ]
       }
+      staff_audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: Json
+          id: string
+          target_ref: string | null
+          target_user_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          target_ref?: string | null
+          target_user_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          target_ref?: string | null
+          target_user_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       staff_roles: {
         Row: {
           created_at: string | null
@@ -907,7 +1017,74 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_set_role: {
+        Args: { p_admin: boolean; p_user_id: string }
+        Returns: string
+      }
       avatar_crop_valid: { Args: { c: Json }; Returns: boolean }
+      catalog_countries: {
+        Args: { p_kind: string }
+        Returns: {
+          country: string
+          country_code: string
+          people: number
+        }[]
+      }
+      catalog_member_visible: { Args: { profile_id: string }; Returns: boolean }
+      catalog_people: {
+        Args: {
+          p_countries?: string[]
+          p_industries?: string[]
+          p_interests?: string[]
+          p_kind: string
+          p_languages?: string[]
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+        }
+        Returns: {
+          avatar_url: string
+          city: string
+          company: string
+          country: string
+          country_code: string
+          full_name: string
+          id: string
+          industries: string[]
+          industry_custom: string
+          is_verified: boolean
+          languages: string[]
+          last_name: string
+          region_name: string
+          role: string
+          topics: string[]
+          total_count: number
+          username: string
+        }[]
+      }
+      catalog_visible_people: {
+        Args: { p_kind: string }
+        Returns: {
+          avatar_url: string
+          city: string
+          company: string
+          country: string
+          country_code: string
+          created_at: string
+          full_name: string
+          id: string
+          industries: string[]
+          industry_custom: string
+          interests: string[]
+          is_verified: boolean
+          languages: string[]
+          last_name: string
+          region_name: string
+          role: string
+          topics: string[]
+          username: string
+        }[]
+      }
       claim_due_email_messages: {
         Args: { p_limit?: number }
         Returns: {
@@ -943,11 +1120,35 @@ export type Database = {
       }
       expire_unverified_access: { Args: never; Returns: undefined }
       industries_valid: { Args: { arr: string[] }; Returns: boolean }
+      is_admin: { Args: { uid: string }; Returns: boolean }
       is_mindsetter: { Args: { uid: string }; Returns: boolean }
       is_public_mindsetter: { Args: { profile_id: string }; Returns: boolean }
       is_staff: { Args: { uid: string }; Returns: boolean }
       is_valid_weekly_availability: { Args: { data: Json }; Returns: boolean }
       is_verified_member: { Args: { uid: string }; Returns: boolean }
+      public_member_page: {
+        Args: { p_username: string }
+        Returns: {
+          about: string
+          avatar_url: string
+          bio: string
+          city: string
+          company: string
+          country: string
+          full_name: string
+          industries: string[]
+          industry_custom: string
+          industry_custom_status: string
+          interests: string[]
+          languages: string[]
+          last_name: string
+          region_name: string
+          role: string
+          socials: Json
+          username: string
+          verification_status: string
+        }[]
+      }
       search_cities: {
         Args: { p_country?: string; p_limit?: number; p_query: string }
         Returns: {
@@ -959,6 +1160,57 @@ export type Database = {
           region_code: string
           region_name: string
           timezone: string
+        }[]
+      }
+      staff_list_leads: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_status?: string
+        }
+        Returns: {
+          created_at: string
+          email: string
+          signed_up_at: string
+          status: string
+          total_count: number
+          user_id: string
+        }[]
+      }
+      staff_list_users: {
+        Args: {
+          p_account_type?: string
+          p_blocked?: boolean
+          p_industry_pending?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_published?: boolean
+          p_search?: string
+          p_user_id?: string
+          p_verification?: string
+        }
+        Returns: {
+          account_type: string
+          avatar_url: string
+          company: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          industry_custom: string
+          industry_custom_status: string
+          is_blocked: boolean
+          is_public: boolean
+          last_name: string
+          last_sign_in_at: string
+          onboarding_step: number
+          photo_requirement_waived: boolean
+          role: string
+          staff_role: string
+          total_count: number
+          username: string
+          verification_status: string
         }[]
       }
       trigger_email_queue_processing: { Args: never; Returns: undefined }

@@ -14,7 +14,9 @@ import type { EmailLocale } from '@/lib/validation/email';
 import en from '@/messages/en.json';
 import es from '@/messages/es.json';
 
-const dictionaries = { en, es } satisfies Record<EmailLocale, typeof en>;
+// Only the `email` namespace has to match between the languages: the Spanish file deliberately
+// lacks the (English-only, 19.11.2026) admin panel's strings.
+const dictionaries: Record<EmailLocale, Pick<typeof en, 'email'>> = { en, es };
 
 /**
  * Build an ICU-aware translator scoped to the `email` namespace, without depending on

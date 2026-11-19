@@ -10,13 +10,13 @@
  * editor, so one read-your-own-row action keeps both in sync without threading two more columns
  * through every loader.
  *
- * It only ever reads the CALLER's own row and Storage folder (session client, RLS-scoped) and
- * returns data the caller could already read themselves; nothing is written.
+ * It reads the CALLER's own row and Storage folder (session client, RLS-scoped) and returns data
+ * the caller could already read themselves; nothing is written. The one exception is an admin
+ * editing someone else's Hero in the admin panel (`targetUserId`, `lib/profile/edit-subject.ts`):
+ * then it reads that person's row and original, which the admin's RLS lets them read anyway.
  */
-import { z } from 'zod';
-
 import { createAction } from '@/lib/api';
-import { requireUser } from '@/lib/auth/guards';
+import { profileSubjectFields, resolveProfileSubject } from '@/lib/profile/edit-subject';
 import { createClient } from '@/lib/supabase/server';
 import {
   AVATAR_ORIGINAL_FILENAME,
@@ -68,20 +68,20 @@ export type AvatarEditSourceData = {
 };
 
 export const getAvatarEditSource = createAction(
-  z.object({}),
-  async (): Promise<AvatarEditSourceData> => {
-    const user = await requireUser();
+  profileSubjectFields,
+  async (input): Promise<AvatarEditSourceData> => {
+    const { userId } = await resolveProfileSubject(input.targetUserId);
     const supabase = await createClient();
 
     const { data: profile } = await supabase
       .from('profiles')
       .select('avatar_url, avatar_original_path, avatar_crop')
-      .eq('id', user.id)
+      .eq('id', userId)
       .maybeSingle();
 
     const currentUrl = profile?.avatar_url ?? null;
     const originalPath = profile?.avatar_original_path ?? null;
-    if (!originalPath || (await originalIsNewerThanSavedAvatar(supabase, user.id, currentUrl))) {
+    if (!originalPath || (await originalIsNewerThanSavedAvatar(supabase, userId, currentUrl))) {
       return { original: null, originalUnavailable: false, currentUrl };
     }
 

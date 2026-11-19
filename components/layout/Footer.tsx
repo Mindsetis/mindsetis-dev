@@ -11,6 +11,8 @@ import {
 import { NotYetAvailable, type NotYetAvailableFeature } from '@/components/ui/not-yet-available';
 import { Link } from '@/i18n/navigation';
 import { SOCIAL_LINKS as BRAND_SOCIAL_LINKS } from '@/lib/config/brand-links';
+import { safeSocialLink, type SOCIAL_LINK_KEYS } from '@/lib/home-content/catalog';
+import { loadHomeBlocks } from '@/lib/home-content/load';
 import { cn } from '@/lib/utils';
 
 import { FooterSoon } from './FooterSoon';
@@ -29,7 +31,7 @@ const SUPPORT_EMAIL = 'support@mindsetis.com';
  * a real `target="_blank"` link. Never put a guessed handle in.
  */
 const SOCIAL_LINKS: readonly {
-  key: 'linkedin' | 'instagram' | 'threads' | 'youtube';
+  key: (typeof SOCIAL_LINK_KEYS)[number];
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
   href: string | null;
 }[] = [
@@ -49,7 +51,7 @@ const SOCIAL_LINKS: readonly {
  *                 own `FooterSoon` popup (see that file).
  */
 type FooterItem =
-  | { key: string; kind: 'route'; href: '/' | '/join' }
+  | { key: string; kind: 'route'; href: '/' | '/join' | '/explore' }
   | { key: string; kind: 'mail'; href: string }
   | { key: string; kind: 'feature'; feature: NotYetAvailableFeature }
   | { key: string; kind: 'soon' };
@@ -60,7 +62,8 @@ const COLUMNS: readonly { key: 'platform' | 'company' | 'membership'; items: Foo
     key: 'platform',
     items: [
       { key: 'home', kind: 'route', href: '/' },
-      { key: 'catalog', kind: 'feature', feature: 'exploreCommunity' },
+      // The catalog is open to everyone, guests included (owner's decision 16.11.2026).
+      { key: 'catalog', kind: 'route', href: '/explore' },
       { key: 'events', kind: 'feature', feature: 'events' },
     ],
   },
@@ -132,6 +135,14 @@ type FooterProps = {
  */
 export default async function Footer({ variant = 'full', className }: FooterProps) {
   const tNav = await getTranslations('nav');
+  // The admin can replace any of the four links (admin → Home page → Links, 14.11.2026); an
+  // empty override keeps the built-in one above.
+  const linkOverrides = (await loadHomeBlocks()).links ?? {};
+  const socialLinks = SOCIAL_LINKS.map((link) => ({
+    ...link,
+    // Re-checked at render (https, the network's own domain) — see `safeSocialLink`.
+    href: safeSocialLink(link.key, linkOverrides[link.key]) ?? link.href,
+  }));
   const year = new Date().getFullYear();
 
   const t = await getTranslations('footer');
@@ -193,7 +204,7 @@ export default async function Footer({ variant = 'full', className }: FooterProp
             <NewsletterForm />
 
             <ul className="mt-4 flex flex-row gap-3 xl:mt-8">
-              {SOCIAL_LINKS.map(({ key, Icon, href }) => (
+              {socialLinks.map(({ key, Icon, href }) => (
                 <li key={key}>
                   {href ? (
                     <a

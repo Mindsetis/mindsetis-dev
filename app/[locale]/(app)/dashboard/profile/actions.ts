@@ -16,8 +16,12 @@
  */
 import { createAction } from '@/lib/api';
 import { ActionError } from '@/lib/api/errors';
-import { requireUser } from '@/lib/auth/guards';
 import { resolveAvatarFraming, withAvatarCacheBuster } from '@/lib/profile/avatar-persist';
+import {
+  profileSubjectFields,
+  resolveProfileSubject,
+  writeMindsetterColumns,
+} from '@/lib/profile/edit-subject';
 import { createClient } from '@/lib/supabase/server';
 import { avatarCropActionFields } from '@/lib/validation/avatar-crop';
 import { heroActionSchema, socialLinksActionSchema } from '@/lib/validation/dashboard-profile';
@@ -34,7 +38,9 @@ function extensionForMimeType(mimeType: string): string {
 
 // `avatarCrop` (the re-crop frame, Release 2) is composed on here rather than added to the shared
 // form shape — see `avatarCropActionFields` for why.
-const heroWithCropSchema = heroActionSchema.and(avatarCropActionFields);
+// `targetUserId` (admin profile editing) is accepted by every section action here — see
+// `lib/profile/edit-subject.ts`; only an admin may point it at someone else.
+const heroWithCropSchema = heroActionSchema.and(avatarCropActionFields).and(profileSubjectFields);
 
 /**
  * Hero — names, nickname, location, languages, bio/about, interests, company/role/industries
@@ -46,14 +52,14 @@ const heroWithCropSchema = heroActionSchema.and(avatarCropActionFields);
  * `/members/{old}` — the form warns about that; there is no redirect/alias table in MVP.
  */
 export const saveHeroSection = createAction(heroWithCropSchema, async (input) => {
-  const user = await requireUser();
+  const subject = await resolveProfileSubject(input.targetUserId);
   const supabase = await createClient();
 
   // Photo re-crop bookkeeping (original path + frame) — checked BEFORE the cropped avatar is
   // uploaded; `null` = this submission doesn't touch the photo. See `saveMemberProfile`.
   const avatarFraming = await resolveAvatarFraming({
     supabase,
-    userId: user.id,
+    userId: subject.userId,
     hasNewAvatar: Boolean(input.avatar),
     crop: input.avatarCrop,
   });
@@ -64,7 +70,7 @@ export const saveHeroSection = createAction(heroWithCropSchema, async (input) =>
   // overwrites instead of accumulating orphaned objects.
   let avatarUrl: string;
   if (input.avatar) {
-    const path = `${user.id}/avatar.${extensionForMimeType(input.avatar.type)}`;
+    const path = `${subject.userId}/avatar.${extensionForMimeType(input.avatar.type)}`;
     const { error: uploadError } = await supabase.storage
       .from('avatars')
       .upload(path, input.avatar, { contentType: input.avatar.type, upsert: true });
@@ -84,7 +90,7 @@ export const saveHeroSection = createAction(heroWithCropSchema, async (input) =>
     const { data: existingProfile } = await supabase
       .from('profiles')
       .select('avatar_url')
-      .eq('id', user.id)
+      .eq('id', subject.userId)
       .maybeSingle();
     if (!existingProfile?.avatar_url) {
       throw new ActionError('validation_error', 'Please add a profile photo.', {
@@ -169,7 +175,7 @@ export const saveHeroSection = createAction(heroWithCropSchema, async (input) =>
       // side whenever this text actually changes.
       industry_custom: input.industryCustom?.trim() || null,
     })
-    .eq('id', user.id);
+    .eq('id', subject.userId);
 
   if (profileError) {
     console.error('[dashboard/profile] hero update failed:', profileError);
@@ -192,29 +198,32 @@ export const saveHeroSection = createAction(heroWithCropSchema, async (input) =>
  * "render a link only when the channel is set" checks stay simple, matching how the wizard
  * builds the same jsonb.
  */
-export const saveSocialLinks = createAction(socialLinksActionSchema, async (input) => {
-  const user = await requireUser();
-  const supabase = await createClient();
+export const saveSocialLinks = createAction(
+  socialLinksActionSchema.and(profileSubjectFields),
+  async (input) => {
+    const subject = await resolveProfileSubject(input.targetUserId);
+    const supabase = await createClient();
 
-  const socials = {
-    website: input.website,
-    ...(input.instagram ? { instagram: input.instagram } : {}),
-    ...(input.facebook ? { facebook: input.facebook } : {}),
-    ...(input.tiktok ? { tiktok: input.tiktok } : {}),
-    ...(input.threads ? { threads: input.threads } : {}),
-    ...(input.youtube ? { youtube: input.youtube } : {}),
-    ...(input.linkedin ? { linkedin: input.linkedin } : {}),
-  };
+    const socials = {
+      website: input.website,
+      ...(input.instagram ? { instagram: input.instagram } : {}),
+      ...(input.facebook ? { facebook: input.facebook } : {}),
+      ...(input.tiktok ? { tiktok: input.tiktok } : {}),
+      ...(input.threads ? { threads: input.threads } : {}),
+      ...(input.youtube ? { youtube: input.youtube } : {}),
+      ...(input.linkedin ? { linkedin: input.linkedin } : {}),
+    };
 
-  const { error } = await supabase.from('profiles').update({ socials }).eq('id', user.id);
+    const { error } = await supabase.from('profiles').update({ socials }).eq('id', subject.userId);
 
-  if (error) {
-    console.error('[dashboard/profile] socials update failed:', error);
-    throw new ActionError('internal_error', 'Could not save your links. Please try again.');
-  }
+    if (error) {
+      console.error('[dashboard/profile] socials update failed:', error);
+      throw new ActionError('internal_error', 'Could not save your links. Please try again.');
+    }
 
-  return {};
-});
+    return {};
+  },
+);
 
 /**
  * The three OPTIONAL Mindsetter sections (Numbers, My Wins, F*ckUps), saved from the cabinet.
@@ -232,53 +241,56 @@ export const saveSocialLinks = createAction(socialLinksActionSchema, async (inpu
  * profile (these editors are Mindsetter-gated, and `account_type` only flips once the core
  * wizard completes), so there is no wizard progress left to advance.
  */
-export const saveNumbersSection = createAction(numbersCabinetSchema, async (input) => {
-  const user = await requireUser();
-  const supabase = await createClient();
+export const saveNumbersSection = createAction(
+  numbersCabinetSchema.and(profileSubjectFields),
+  async (input) => {
+    const subject = await resolveProfileSubject(input.targetUserId);
+    const supabase = await createClient();
 
-  const { error } = await supabase
-    .from('mindsetter_profiles')
-    .upsert({ id: user.id, numbers: input.numbers }, { onConflict: 'id' });
+    const { error } = await writeMindsetterColumns(supabase, subject, { numbers: input.numbers });
 
-  if (error) {
-    console.error('[dashboard/profile] numbers upsert failed:', error);
-    throw new ActionError('internal_error', 'Could not save your numbers. Please try again.');
-  }
+    if (error) {
+      console.error('[dashboard/profile] numbers upsert failed:', error);
+      throw new ActionError('internal_error', 'Could not save your numbers. Please try again.');
+    }
 
-  return { numbers: input.numbers };
-});
+    return { numbers: input.numbers };
+  },
+);
 
-export const saveWinsSection = createAction(winsCabinetSchema, async (input) => {
-  const user = await requireUser();
-  const supabase = await createClient();
+export const saveWinsSection = createAction(
+  winsCabinetSchema.and(profileSubjectFields),
+  async (input) => {
+    const subject = await resolveProfileSubject(input.targetUserId);
+    const supabase = await createClient();
 
-  const { error } = await supabase
-    .from('mindsetter_profiles')
-    .upsert({ id: user.id, wins: input.wins }, { onConflict: 'id' });
+    const { error } = await writeMindsetterColumns(supabase, subject, { wins: input.wins });
 
-  if (error) {
-    console.error('[dashboard/profile] wins upsert failed:', error);
-    throw new ActionError('internal_error', 'Could not save your wins. Please try again.');
-  }
+    if (error) {
+      console.error('[dashboard/profile] wins upsert failed:', error);
+      throw new ActionError('internal_error', 'Could not save your wins. Please try again.');
+    }
 
-  return { wins: input.wins };
-});
+    return { wins: input.wins };
+  },
+);
 
-export const saveFckupsSection = createAction(fckupsCabinetSchema, async (input) => {
-  const user = await requireUser();
-  const supabase = await createClient();
+export const saveFckupsSection = createAction(
+  fckupsCabinetSchema.and(profileSubjectFields),
+  async (input) => {
+    const subject = await resolveProfileSubject(input.targetUserId);
+    const supabase = await createClient();
 
-  const { error } = await supabase
-    .from('mindsetter_profiles')
-    .upsert({ id: user.id, fckups: input.fckups }, { onConflict: 'id' });
+    const { error } = await writeMindsetterColumns(supabase, subject, { fckups: input.fckups });
 
-  if (error) {
-    console.error('[dashboard/profile] fckups upsert failed:', error);
-    throw new ActionError('internal_error', 'Could not save your f*ckups. Please try again.');
-  }
+    if (error) {
+      console.error('[dashboard/profile] fckups upsert failed:', error);
+      throw new ActionError('internal_error', 'Could not save your f*ckups. Please try again.');
+    }
 
-  return { fckups: input.fckups };
-});
+    return { fckups: input.fckups };
+  },
+);
 
 /**
  * "My Philosophy" — the quote plus its optional attribution.
@@ -288,24 +300,23 @@ export const saveFckupsSection = createAction(fckupsCabinetSchema, async (input)
  * attribution with nothing to attribute would linger invisibly and reappear the next time someone
  * typed a quote.
  */
-export const savePhilosophySection = createAction(philosophyCabinetSchema, async (input) => {
-  const user = await requireUser();
-  const supabase = await createClient();
+export const savePhilosophySection = createAction(
+  philosophyCabinetSchema.and(profileSubjectFields),
+  async (input) => {
+    const subject = await resolveProfileSubject(input.targetUserId);
+    const supabase = await createClient();
 
-  const quote = input.philosophy.trim();
-  const { error } = await supabase.from('mindsetter_profiles').upsert(
-    {
-      id: user.id,
+    const quote = input.philosophy.trim();
+    const { error } = await writeMindsetterColumns(supabase, subject, {
       philosophy: quote || null,
       philosophy_author: quote ? input.philosophyAuthor?.trim() || null : null,
-    },
-    { onConflict: 'id' },
-  );
+    });
 
-  if (error) {
-    console.error('[dashboard/profile] philosophy upsert failed:', error);
-    throw new ActionError('internal_error', 'Could not save your philosophy. Please try again.');
-  }
+    if (error) {
+      console.error('[dashboard/profile] philosophy upsert failed:', error);
+      throw new ActionError('internal_error', 'Could not save your philosophy. Please try again.');
+    }
 
-  return { philosophy: quote };
-});
+    return { philosophy: quote };
+  },
+);

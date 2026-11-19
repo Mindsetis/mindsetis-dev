@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { type ChangeEvent, type CSSProperties, useEffect, useRef, useState } from 'react';
 import Cropper, { type Area, type Point } from 'react-easy-crop';
 
+import { useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import {
   type AvatarEditSource,
   loadExistingAvatarSource,
@@ -261,6 +262,8 @@ type StageProps = {
 
 function AvatarCropStage({ request, onCancel, onConfirm, onPickNew }: StageProps) {
   const t = useTranslations('auth.memberProfile.photo.crop');
+  // Admin panel: "Edit photo" on someone else's Hero loads THEIR stored original.
+  const { userId: ownerId } = useProfileEditTarget();
   const fileInputRef = useRef<HTMLInputElement>(null);
   // The latest crop rectangle (percent for the DB, pixels for the canvas). A ref, not state: it
   // changes on every frame of a drag and nothing needs to re-render for it.
@@ -303,7 +306,7 @@ function AvatarCropStage({ request, onCancel, onConfirm, onPickNew }: StageProps
         const resolved =
           request.kind === 'new'
             ? await prepareNewAvatarSource(request.file)
-            : await loadExistingAvatarSource(request.pending);
+            : await loadExistingAvatarSource(request.pending, ownerId);
         const imageSrc = await readAsDataUrl(resolved.image);
         if (!cancelled) setSource({ ...resolved, imageSrc });
       } catch (cause) {
@@ -316,7 +319,7 @@ function AvatarCropStage({ request, onCancel, onConfirm, onPickNew }: StageProps
     return () => {
       cancelled = true;
     };
-  }, [request]);
+  }, [request, ownerId]);
 
   const canConfirm =
     Boolean(source) && mediaLoaded && previewArea !== null && !loadError && !isProcessing;

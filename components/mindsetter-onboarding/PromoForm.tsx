@@ -12,6 +12,7 @@ import {
   uploadPromoThumbnail,
 } from '@/app/[locale]/(app)/mindsetter-onboarding/actions';
 import { applyActionFailure } from '@/components/auth/applyFieldErrors';
+import { targetFields, useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { StepActions } from '@/components/mindsetter-onboarding/StepActions';
@@ -77,6 +78,7 @@ export function PromoForm({
   const t = useTranslations('mindsetterOnboarding');
   const router = useRouter();
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const uploadButtonRef = useRef<HTMLButtonElement>(null);
   const removeButtonRef = useRef<HTMLButtonElement>(null);
@@ -130,7 +132,8 @@ export function PromoForm({
 
   /** Best-effort delete of an uploaded-but-unsaved thumbnail that is being replaced or removed. */
   function discardUnsaved(path: string | undefined) {
-    if (path && path !== savedThumbnailPath) void deletePromoThumbnail({ path });
+    if (path && path !== savedThumbnailPath)
+      void deletePromoThumbnail({ path, ...targetFields(editTarget) });
   }
 
   async function handleThumbnailFile(file: File | null) {
@@ -151,6 +154,7 @@ export function PromoForm({
     setIsUploadingThumbnail(true);
     const formData = new FormData();
     formData.append('thumbnail', file);
+    if (editTarget.userId) formData.append('targetUserId', editTarget.userId);
     const result = await uploadPromoThumbnail(formData);
     // Resolved after the form was left: no state writes on an unmounted component (the new object
     // stays an orphan, like any abandoned upload).
@@ -193,7 +197,7 @@ export function PromoForm({
     if (isUploadingThumbnail) return;
     setFormError(null);
 
-    const result = await savePromo(values);
+    const result = await savePromo({ ...values, ...targetFields(editTarget) });
     if (!result.ok) {
       setFormError(applyActionFailure(form, result.error, event));
       return;
@@ -339,7 +343,7 @@ export function PromoForm({
         </div>
 
         <StepActions
-          onCancel={() => router.push('/dashboard/profile')}
+          onCancel={() => router.push(editTarget.sectionsHref)}
           editMode={editMode}
           isSubmitting={form.formState.isSubmitting}
           disabled={isUploadingThumbnail}

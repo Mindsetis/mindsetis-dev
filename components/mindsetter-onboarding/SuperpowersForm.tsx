@@ -8,6 +8,7 @@ import { type Control, useForm, type UseFormReturn, useWatch } from 'react-hook-
 
 import { saveSuperpowers } from '@/app/[locale]/(app)/mindsetter-onboarding/actions';
 import { applyActionFailure } from '@/components/auth/applyFieldErrors';
+import { targetFields, useProfileEditTarget } from '@/components/dashboard/profile-edit-target';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
 import { useCabinetSaved } from '@/components/dashboard/use-cabinet-saved';
 import { CollapsibleCard, DeleteIcon } from '@/components/mindsetter-onboarding/CollapsibleCard';
@@ -197,6 +198,7 @@ function SuperpowerCard({ control, index, onClear, id, draggable }: SuperpowerCa
 export function SuperpowersForm({ initialSuperpowers, editMode, nextHref }: SuperpowersFormProps) {
   const router = useRouter();
   const notifySaved = useCabinetSaved();
+  const editTarget = useProfileEditTarget();
   const [formError, setFormError] = useState<FormBanner>(null);
 
   const paddedInitial: Superpower[] = Array.from({ length: MAX_SUPERPOWERS }, (_, i) => ({
@@ -222,7 +224,7 @@ export function SuperpowersForm({ initialSuperpowers, editMode, nextHref }: Supe
 
       const filled = values.superpowers.filter(isSuperpowerFilled);
 
-      const result = await saveSuperpowers({ superpowers: filled });
+      const result = await saveSuperpowers({ superpowers: filled, ...targetFields(editTarget) });
       if (!result.ok) {
         setFormError(applyActionFailure(form, result.error, event));
         return;
@@ -289,7 +291,7 @@ export function SuperpowersForm({ initialSuperpowers, editMode, nextHref }: Supe
         <FormArrayMessage name="superpowers" />
 
         <StepActions
-          onCancel={() => router.push('/dashboard/profile')}
+          onCancel={() => router.push(editTarget.sectionsHref)}
           editMode={editMode}
           isSubmitting={form.formState.isSubmitting}
         />

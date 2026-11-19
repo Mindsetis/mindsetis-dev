@@ -93,6 +93,28 @@ export const loadCabinetProfile = cache(async (): Promise<CabinetProfile | null>
   const session = await getSessionContext();
   if (!session?.profile) return null;
 
+  return loadProfileOverview({
+    userId: session.user.id,
+    accountType: session.profile.account_type,
+    isVerified: session.profile.verification_status === 'verified',
+  });
+});
+
+/**
+ * The cabinet's view of ONE profile — section list, completeness, summaries — for any user id the
+ * caller's session may read. The cabinet calls it (via `loadCabinetProfile`) for the signed-in
+ * member; the admin panel calls it for the person whose profile an admin is editing (RLS lets
+ * staff read every profile), so both show the same sections in the same order.
+ */
+export async function loadProfileOverview({
+  userId,
+  accountType,
+  isVerified,
+}: {
+  userId: string;
+  accountType: 'member' | 'mindsetter';
+  isVerified: boolean;
+}): Promise<CabinetProfile | null> {
   const supabase = await createClient();
 
   // Explicit column allow-lists, never `select('*')`. `mindsetter_profiles` simply has no row for
@@ -104,20 +126,18 @@ export const loadCabinetProfile = cache(async (): Promise<CabinetProfile | null>
       .select(
         'full_name, last_name, username, avatar_url, country_code, city_geoname_id, languages, bio, company, role, industries, industry_custom, socials, photo_requirement_waived',
       )
-      .eq('id', session.user.id)
+      .eq('id', userId)
       .maybeSingle(),
     supabase
       .from('mindsetter_profiles')
       .select(
         'onboarding_step, roles, superpowers, help_with, promo_video, numbers, reel_life, wins, my_way, fckups, philosophy, video_blog',
       )
-      .eq('id', session.user.id)
+      .eq('id', userId)
       .maybeSingle(),
   ]);
 
   if (!profile) return null;
-
-  const accountType = session.profile.account_type;
 
   const completeness = computeProfileCompleteness(
     accountType,
@@ -168,16 +188,16 @@ export const loadCabinetProfile = cache(async (): Promise<CabinetProfile | null>
       : {};
 
   return {
-    userId: session.user.id,
+    userId,
     accountType,
     username: profile.username,
     fullName: profile.full_name,
     lastName: profile.last_name,
     avatarUrl: profile.avatar_url,
-    isVerified: session.profile.verification_status === 'verified',
+    isVerified,
     photoRequirementWaived: profile.photo_requirement_waived,
     mindsetterOnboardingStep: mindsetterProfile ? (mindsetterProfile.onboarding_step ?? 0) : null,
     completeness,
     summaries,
   };
-});
+}
