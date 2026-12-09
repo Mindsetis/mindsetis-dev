@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle2, Link2, Play, User } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Link2, Play, Star, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { getTranslations } from 'next-intl/server';
 import type { CSSProperties, ReactNode } from 'react';
@@ -19,7 +19,7 @@ import {
   QuillPenAiFillIcon,
   UserAddFillIcon,
 } from '@/components/icons/profile-meta-icons';
-import { ReviewCompanyLogoIcon, ReviewLeaveIcon } from '@/components/icons/review-icons';
+import { ReviewLeaveIcon } from '@/components/icons/review-icons';
 import {
   FckupsBlockIcon,
   MyWayBlockIcon,
@@ -47,7 +47,7 @@ import { PromoVideoPlayer } from '@/components/profile/PromoVideoPlayer';
 import { ReviewQuoteText } from '@/components/profile/ReviewQuoteText';
 import { ShareProfileButton } from '@/components/profile/ShareProfileButton';
 import { VideoBlogPlayer } from '@/components/profile/VideoBlogPlayer';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { NotYetAvailable } from '@/components/ui/not-yet-available';
 import { Link } from '@/i18n/navigation';
@@ -388,8 +388,33 @@ export interface MindsetterProfile {
   videoBlogUrl: string | null;
 }
 
+/** One public review card, already mapped by the page from `public_mindsetter_reviews`. */
+export interface MindsetterReviewCard {
+  id: string;
+  name: string;
+  /** "Head of growth · Acme" — either part may be missing; empty string when both are. */
+  role: string;
+  /** Empty string for a stars-only review. */
+  quote: string;
+  rating: number;
+  verified: boolean;
+  avatarUrl: string | null;
+  /** The author's `/members/<username>` page, or null when there is no username. */
+  authorHref: string | null;
+}
+
 export interface MindsetterProfileViewProps {
   profile: MindsetterProfile;
+  /**
+   * Public reviews of this Mindsetter (newest first), loaded by the page through the
+   * `public_mindsetter_reviews` RPC. Empty → the section is hidden unless `leaveReviewHref` is set.
+   */
+  reviews?: MindsetterReviewCard[];
+  /**
+   * `/dashboard/bookings?tab=mine&session=<id>&do=review` when the signed-in viewer has a
+   * reviewable session with this Mindsetter (decided server-side), else `null` — no button.
+   */
+  leaveReviewHref?: string | null;
   /**
    * Canonical, already-locale-prefixed, already-absolute public URL for this exact profile —
    * Release-1 G3, consumed only by the hero's `ShareProfileButton`. Computed server-side (see
@@ -411,6 +436,12 @@ export interface MindsetterProfileViewProps {
    * (the default) renders no back link at all.
    */
   setupBackHref?: string | null;
+  /**
+   * `/mindsetters/{username}/book` when this Mindsetter takes FREE session requests right now and
+   * the viewer isn't the owner (decided by the page with `loadBookableMindsetter`); `null` keeps
+   * the "Book a Session" placeholder (`NotYetAvailable`) — paid sessions, bookings off, no hours.
+   */
+  bookHref?: string | null;
   /**
    * The resolved `mindsetterProfile` namespace translator, passed through directly rather than
    * destructured into an individual `labels` object (the pattern `MemberProfileView` uses) —
@@ -619,11 +650,14 @@ function CtaBanner({
   price,
   inviteLabel,
   bookLabel,
+  bookHref,
 }: {
   heading: string;
   price: string | null;
   inviteLabel: string;
   bookLabel: string;
+  /** Free-session booking page when this Mindsetter takes requests; `null` keeps the placeholder. */
+  bookHref: string | null;
 }) {
   return (
     <div
@@ -658,17 +692,28 @@ function CtaBanner({
             {inviteLabel}
           </Button>
         </NotYetAvailable>
-        <NotYetAvailable feature="bookSession" className="max-[600px]:w-full">
+        {bookHref ? (
           <Button
-            type="button"
+            asChild
             variant="primaryOutline"
             size="lg"
-            disabled
             className="shadow-none max-[600px]:w-full md:min-w-[188px]"
           >
-            {bookLabel}
+            <Link href={bookHref}>{bookLabel}</Link>
           </Button>
-        </NotYetAvailable>
+        ) : (
+          <NotYetAvailable feature="bookSession" className="max-[600px]:w-full">
+            <Button
+              type="button"
+              variant="primaryOutline"
+              size="lg"
+              disabled
+              className="shadow-none max-[600px]:w-full md:min-w-[188px]"
+            >
+              {bookLabel}
+            </Button>
+          </NotYetAvailable>
+        )}
       </div>
     </div>
   );
@@ -720,6 +765,9 @@ export function MindsetterProfileView({
   shareUrl,
   isOwner,
   setupBackHref = null,
+  bookHref = null,
+  reviews = [],
+  leaveReviewHref = null,
   t,
 }: MindsetterProfileViewProps) {
   // Release 4 П2: "Edit" in the hero's badge row, for the owner only.
@@ -821,11 +869,12 @@ export function MindsetterProfileView({
   const allInterviewsHref = toHttpUrl(profile.videoBlog?.allInterviews);
   /**
    * Release 4 П8 (06.11.2026): the cards used to be the same four sample reviews from the
-   * dictionary for every Mindsetter. Real reviews only exist once someone has had a session and
-   * left one — bookings aren't built — so there are none yet, and the section stays hidden until
-   * this is fed from real data (the client wants them to be the reward for free sessions).
+   * dictionary for every Mindsetter, so the section was hidden. Since free sessions step 2 it is
+   * fed from real data (`reviews` prop, `public_mindsetter_reviews`): shown when there is at least
+   * one review, or when the viewer can leave one (`leaveReviewHref`) — then with a "no reviews
+   * yet" line instead of the carousel.
    */
-  const reviews: { name: string; role: string; quote: string }[] = [];
+  const showReviews = reviews.length > 0 || Boolean(leaveReviewHref);
 
   /**
    * REEL LIFE's two staggered rows (stage 1.12, see that section's own JSX comment for the full
@@ -1164,18 +1213,27 @@ export function MindsetterProfileView({
                       {t('inviteToEvent')}
                     </Button>
                   </NotYetAvailable>
-                  <NotYetAvailable feature="bookSession" className="w-full lg:w-auto">
-                    <Button
-                      type="button"
-                      variant="primaryOutline"
-                      size="lg"
-                      disabled
-                      className="w-full lg:w-auto"
-                    >
-                      <BookSessionIcon />
-                      {t('bookSession')}
+                  {bookHref ? (
+                    <Button asChild variant="primaryOutline" size="lg" className="w-full lg:w-auto">
+                      <Link href={bookHref}>
+                        <BookSessionIcon />
+                        {t('bookSession')}
+                      </Link>
                     </Button>
-                  </NotYetAvailable>
+                  ) : (
+                    <NotYetAvailable feature="bookSession" className="w-full lg:w-auto">
+                      <Button
+                        type="button"
+                        variant="primaryOutline"
+                        size="lg"
+                        disabled
+                        className="w-full lg:w-auto"
+                      >
+                        <BookSessionIcon />
+                        {t('bookSession')}
+                      </Button>
+                    </NotYetAvailable>
+                  )}
                 </>
               )}
 
@@ -1860,7 +1918,7 @@ export function MindsetterProfileView({
           stage-1.12 `mt-20 lg:mt-[150px]` margin form, since this section's full-bleed carousel
           (below) needs the outer `#reviews` div to stay a bare, max-width-less wrapper.
           Release 4 П8: rendered only when there are real reviews (see `reviews` above). */}
-      {reviews.length > 0 && (
+      {showReviews && (
         <div
           id="reviews"
           className={cn('scroll-mt-24 pt-16 md:pt-[86px]', styles.paddingBottom150)}
@@ -1883,22 +1941,27 @@ export function MindsetterProfileView({
                   {t('reviews.heading')}
                 </h2>
               </div>
-              {/* Leaving a review has no backend yet (post-session review flow is a later stage). */}
+              {/* Only for a signed-in booker with a reviewable session (decided server-side, see
+                `leaveReviewHref`); everyone else gets no button at all. */}
               {/* Full-width on phones (the heading row stacks there, so a 250px button floating
                 on its own line reads as unfinished), natural width from `sm` up where it sits
-                beside the heading. The wrapper has to stretch too — it is the flex item. */}
-              <NotYetAvailable feature="reviews" className="w-full sm:w-auto">
+                beside the heading. */}
+              {leaveReviewHref && (
                 <Button
-                  type="button"
+                  asChild
                   variant="primaryOutline"
-                  disabled
-                  className="w-full shadow-none disabled:opacity-50 sm:w-auto sm:min-w-[250px]"
+                  className="w-full shadow-none sm:w-auto sm:min-w-[250px]"
                 >
-                  <ReviewLeaveIcon className="size-4" />
-                  {t('reviews.leaveReview')}
+                  <Link href={leaveReviewHref}>
+                    <ReviewLeaveIcon className="size-4" />
+                    {t('reviews.leaveReview')}
+                  </Link>
                 </Button>
-              </NotYetAvailable>
+              )}
             </div>
+            {reviews.length === 0 && (
+              <p className="mt-8 text-body text-foreground/60">{t('reviews.empty')}</p>
+            )}
           </div>
           {/* Cards live INSIDE the content grid, not full-bleed to the viewport (2026-08-06
             request: "slides should start at the left edge of the content grid").
@@ -1925,8 +1988,9 @@ export function MindsetterProfileView({
             rather than at the window. This wrapper is now full-width so the track is too, and the
             content-grid gutter is handed back by the two spacers below (which grow past 1440 to
             follow the centred column) instead of by padding-plus-negative-margin. */}
-          <div className="mt-8 w-full md:mt-[50px]">
-            {/* `CardSlider`, not `EmblaCarousel` — deliberately switched on 2026-08-06.
+          {reviews.length > 0 && (
+            <div className="mt-8 w-full md:mt-[50px]">
+              {/* `CardSlider`, not `EmblaCarousel` — deliberately switched on 2026-08-06.
               Removing the infinite loop exposed that embla was the wrong tool for THIS row:
               embla sizes slides as a fraction of its track, but these review cards are a fixed
               420px and `shrink-0`, so they overflow a track that stays at viewport width
@@ -1939,85 +2003,118 @@ export function MindsetterProfileView({
               scroll position. It is also the very component Superpowers uses, so the
               bleed-plus-spacer gutter below is now the identical technique rather than an
               approximation of it. */}
-            <CardSlider
-              prevLabel={t('carousel.prev')}
-              nextLabel={t('carousel.next')}
-              // One card per press at every width, desktop included (2026-08-06 request).
-              scrollStep="item"
-              // Gap only. The track already spans the window because its wrapper does (see the
-              // comment above it) — the previous negative-margin bleed is gone, since bleeding out
-              // of a `max-w-[1440px]` column only ever reached that column's edge, not the screen's.
-              // The gutter now comes from `scroll-padding` plus edge-card margins (`.reviewsTrack`),
-              // which is what the other three full-bleed sections use.
-              trackClassName={cn('gap-4', styles.reviewsTrack)}
-            >
-              {reviews.map((review, index) => (
-                <div
-                  key={`${review.name}-${index}`}
-                  className={cn(
-                    'shrink-0',
-                    'flex min-h-[330px] flex-col gap-4 p-6',
-                    styles.reviewCard,
-                    // EVERY card is a snap target, and always start-aligned. This replaced a
-                    // spacer-based setup (two `snap-start` gutter spacers, `snap-center` on phones,
-                    // both edge cards excluded from snapping) on 2026-08-06, because that left the
-                    // snap positions UNEVENLY spaced: the spacers' own points sat one gutter away
-                    // from the card grid, so a one-card press travelled 506px against a 436px card
-                    // pitch and parked middle cards flush against the window edge. Uniform
-                    // `snap-start` + the track's `scroll-padding` puts every stop exactly one pitch
-                    // apart AND every card on the content grid.
-                    // Resting positions are unchanged on phones: the card is `100% - 32px` there, so
-                    // start-aligning it behind a 16px scroll-padding lands it exactly where
-                    // centring used to.
-                    'snap-start',
-                    // The row's inset to the grid rides on the edge cards themselves — see
-                    // `.winsFirstCard` for why not spacer elements.
-                    index === 0 && styles.reviewsFirstCard,
-                    index === reviews.length - 1 && styles.reviewsLastCard,
-                    // NOTE: the last slide used to carry `mr-4` here. That was a `loop: true`-only
-                    // workaround (CSS `gap` never renders at the loop seam, because looping wraps
-                    // from the last item straight back to the first with no "next" item for the
-                    // gap to sit against). Looping is off as of 2026-08-06, so the margin no
-                    // longer patches anything — it just added 16px of empty scrollable space past
-                    // the final card, which is what left the "next" arrow live at the end and made
-                    // one more press nudge the row a little further. Removed deliberately; do not
-                    // reinstate it without turning `loop` back on.
-                  )}
-                >
-                  <span
+              <CardSlider
+                prevLabel={t('carousel.prev')}
+                nextLabel={t('carousel.next')}
+                // One card per press at every width, desktop included (2026-08-06 request).
+                scrollStep="item"
+                // Gap only. The track already spans the window because its wrapper does (see the
+                // comment above it) — the previous negative-margin bleed is gone, since bleeding out
+                // of a `max-w-[1440px]` column only ever reached that column's edge, not the screen's.
+                // The gutter now comes from `scroll-padding` plus edge-card margins (`.reviewsTrack`),
+                // which is what the other three full-bleed sections use.
+                trackClassName={cn('gap-4', styles.reviewsTrack)}
+              >
+                {reviews.map((review, index) => (
+                  <div
+                    key={review.id}
                     className={cn(
-                      'inline-flex w-fit items-center gap-1 rounded-full px-2 py-1 text-tiny',
-                      styles.reviewBadge,
+                      'shrink-0',
+                      'flex min-h-[330px] flex-col gap-4 p-6',
+                      styles.reviewCard,
+                      // EVERY card is a snap target, and always start-aligned. This replaced a
+                      // spacer-based setup (two `snap-start` gutter spacers, `snap-center` on phones,
+                      // both edge cards excluded from snapping) on 2026-08-06, because that left the
+                      // snap positions UNEVENLY spaced: the spacers' own points sat one gutter away
+                      // from the card grid, so a one-card press travelled 506px against a 436px card
+                      // pitch and parked middle cards flush against the window edge. Uniform
+                      // `snap-start` + the track's `scroll-padding` puts every stop exactly one pitch
+                      // apart AND every card on the content grid.
+                      // Resting positions are unchanged on phones: the card is `100% - 32px` there, so
+                      // start-aligning it behind a 16px scroll-padding lands it exactly where
+                      // centring used to.
+                      'snap-start',
+                      // The row's inset to the grid rides on the edge cards themselves — see
+                      // `.winsFirstCard` for why not spacer elements.
+                      index === 0 && styles.reviewsFirstCard,
+                      index === reviews.length - 1 && styles.reviewsLastCard,
+                      // NOTE: the last slide used to carry `mr-4` here. That was a `loop: true`-only
+                      // workaround (CSS `gap` never renders at the loop seam, because looping wraps
+                      // from the last item straight back to the first with no "next" item for the
+                      // gap to sit against). Looping is off as of 2026-08-06, so the margin no
+                      // longer patches anything — it just added 16px of empty scrollable space past
+                      // the final card, which is what left the "next" arrow live at the end and made
+                      // one more press nudge the row a little further. Removed deliberately; do not
+                      // reinstate it without turning `loop` back on.
                     )}
                   >
-                    <CheckCircle2 className="size-3" aria-hidden="true" />
-                    {t('reviews.verifiedMember')}
-                  </span>
-                  <ReviewQuoteText
-                    quote={review.quote}
-                    readMoreLabel={t('reviews.readMore')}
-                    // The reviewer's own name is the most useful heading for the full quote.
-                    dialogTitle={review.name}
-                    closeLabel={t('closeDialog')}
-                  />
-                  <div className="mt-auto flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarFallback className="bg-white text-primary">
-                          {getReviewerInitials(review.name)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-bold">{review.name}</p>
-                        <p className="text-tiny text-foreground/60">{review.role}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {review.verified ? (
+                        <span
+                          className={cn(
+                            'inline-flex w-fit items-center gap-1 rounded-full px-2 py-1 text-tiny',
+                            styles.reviewBadge,
+                          )}
+                        >
+                          <CheckCircle2 className="size-3" aria-hidden="true" />
+                          {t('reviews.verifiedMember')}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      <span
+                        role="img"
+                        aria-label={t('reviews.ratingLabel', { rating: review.rating })}
+                        className="inline-flex items-center gap-0.5 text-primary"
+                      >
+                        {[1, 2, 3, 4, 5].map((value) => (
+                          <Star
+                            key={value}
+                            aria-hidden="true"
+                            className={cn(
+                              'size-4',
+                              value <= review.rating ? 'fill-current' : 'opacity-30',
+                            )}
+                          />
+                        ))}
+                      </span>
+                    </div>
+                    {review.quote && (
+                      <ReviewQuoteText
+                        quote={review.quote}
+                        readMoreLabel={t('reviews.readMore')}
+                        // The reviewer's own name is the most useful heading for the full quote.
+                        dialogTitle={review.name}
+                        closeLabel={t('closeDialog')}
+                      />
+                    )}
+                    <div className="mt-auto flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <Avatar>
+                          {review.avatarUrl && <AvatarImage src={review.avatarUrl} alt="" />}
+                          <AvatarFallback className="bg-white text-primary">
+                            {getReviewerInitials(review.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          {review.authorHref ? (
+                            <Link href={review.authorHref} className="font-bold hover:underline">
+                              {review.name}
+                            </Link>
+                          ) : (
+                            <p className="font-bold">{review.name}</p>
+                          )}
+                          {review.role && (
+                            <p className="text-tiny text-foreground/60">{review.role}</p>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <ReviewCompanyLogoIcon className="h-[42px] w-auto shrink-0 opacity-70" />
                   </div>
-                </div>
-              ))}
-            </CardSlider>
-          </div>
+                ))}
+              </CardSlider>
+            </div>
+          )}
         </div>
       )}
 
@@ -2034,7 +2131,7 @@ export function MindsetterProfileView({
         id="cta-banner-1"
         className={cn(
           'mx-auto w-full max-w-[1440px] scroll-mt-24 px-4 sm:px-6 lg:px-[70px]',
-          reviews.length === 0 && 'pt-16 md:pt-[86px]',
+          !showReviews && 'pt-16 md:pt-[86px]',
           styles.spacingBottom150,
         )}
       >
@@ -2043,6 +2140,7 @@ export function MindsetterProfileView({
           price={price}
           inviteLabel={t('inviteToEvent')}
           bookLabel={t('bookSession')}
+          bookHref={bookHref}
         />
       </div>
 
@@ -2540,6 +2638,7 @@ export function MindsetterProfileView({
           price={price}
           inviteLabel={t('inviteToEvent')}
           bookLabel={t('bookSession')}
+          bookHref={bookHref}
         />
       </div>
 

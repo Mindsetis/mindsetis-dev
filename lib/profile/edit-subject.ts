@@ -2,6 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 
+import { staffCan } from '@/lib/admin/permissions';
 import { ActionError } from '@/lib/api/errors';
 import { getStaffRole, requireUser } from '@/lib/auth/guards';
 import { createClient } from '@/lib/supabase/server';
@@ -13,7 +14,8 @@ import type { Database } from '@/lib/supabase/types.gen';
  * Every cabinet section action — Hero, Social links, the eleven Mindsetter sections, their photo
  * uploads — accepts an optional `targetUserId`. Absent (or the caller's own id), the action works
  * exactly as before: on the caller's own row. Present, it is honoured ONLY for a caller with the
- * `admin` staff role (the admin panel opens the same forms for someone else); anyone else gets
+ * team role with `users.manage` — admin or manager (the admin panel opens the same forms for
+ * someone else); anyone else, a moderator included, gets
  * `forbidden`, so a member can never aim a save at another profile by adding the field by hand.
  *
  * The write still goes through the caller's own session — RLS (`profiles_update_staff`,
@@ -39,8 +41,8 @@ export async function resolveProfileSubject(
   const user = await requireUser();
   if (!targetUserId || targetUserId === user.id) return { userId: user.id, byAdmin: false };
 
-  if ((await getStaffRole(user.id)) !== 'admin') {
-    throw new ActionError('forbidden', 'This action requires admin access.');
+  if (!staffCan(await getStaffRole(user.id), 'users.manage')) {
+    throw new ActionError('forbidden', 'Your team role can’t edit other people’s profiles.');
   }
 
   const supabase = await createClient();

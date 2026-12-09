@@ -1,8 +1,11 @@
 import { z } from 'zod';
 
+import { staffRoleSchema } from '@/lib/validation/roles';
+
 /**
  * Admin panel, step 1 (14.11.2026) — inputs of the back-office Server Actions and the users-list
- * filters. One role for now: `admin` (`staff_roles.role`).
+ * filters. Team roles (`staff_roles.role`: admin | manager | moderator, 09.12.2026) and what each
+ * may do: `lib/admin/permissions.ts`.
  */
 
 /** Rows per page offered on every admin list (the pager's select). */
@@ -28,7 +31,7 @@ const searchText = z.string().trim().max(120).optional().catch(undefined);
 
 const userId = z.string().uuid();
 
-/** A yes/no switch on one user: verified, published, blocked, photo waiver, admin role. */
+/** A yes/no switch on one user: verified, published, blocked, photo waiver. */
 export const adminUserFlagSchema = z.object({
   userId,
   value: z.boolean(),
@@ -41,6 +44,36 @@ export const adminIndustryCustomSchema = z.object({
   status: z.enum(['approved', 'rejected']),
 });
 export type AdminIndustryCustomInput = z.infer<typeof adminIndustryCustomSchema>;
+
+/** Catalog review of a profile (`profiles.catalog_status`; moderation before the catalog). */
+export const CATALOG_REVIEW_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export type CatalogReviewStatus = (typeof CATALOG_REVIEW_STATUSES)[number];
+
+/** Approve / reject a profile for the catalog; the note (rejection only) is shown to the person. */
+export const adminReviewProfileSchema = z.object({
+  userId,
+  decision: z.enum(['approved', 'rejected']),
+  note: z.string().trim().max(1000).optional(),
+});
+export type AdminReviewProfileInput = z.infer<typeof adminReviewProfileSchema>;
+
+/** Give someone a team role, or take it away (`null`). Only an admin may. */
+export const adminSetRoleSchema = z.object({
+  userId,
+  role: staffRoleSchema.nullable(),
+});
+export type AdminSetRoleInput = z.infer<typeof adminSetRoleSchema>;
+
+/** Most people pinned to the front of one catalog list (`admin_set_catalog_pins`). */
+export const CATALOG_PINS_MAX = 24;
+export const adminCatalogPinsSchema = z.object({
+  kind: z.enum(['mindsetter', 'member']),
+  ids: z
+    .array(userId)
+    .max(CATALOG_PINS_MAX)
+    .refine((ids) => new Set(ids).size === ids.length, 'Each person can be pinned once.'),
+});
+export type AdminCatalogPinsInput = z.infer<typeof adminCatalogPinsSchema>;
 
 export const AMBASSADOR_STATUSES = ['new', 'reviewed', 'approved', 'rejected'] as const;
 export type AmbassadorStatus = (typeof AMBASSADOR_STATUSES)[number];
@@ -78,6 +111,8 @@ export const adminUsersFilterSchema = adminPagingSchema.extend({
   blocked: yesNo.optional().catch(undefined),
   /** `pending` = only people whose own "Other" industry waits for review. */
   industry: z.enum(['pending']).optional().catch(undefined),
+  /** Catalog review status; `pending` = waiting AND profile complete (the review queue). */
+  review: z.enum(CATALOG_REVIEW_STATUSES).optional().catch(undefined),
 });
 export type AdminUsersFilter = z.infer<typeof adminUsersFilterSchema>;
 
@@ -128,12 +163,16 @@ export const AUDIT_ACTION_GROUPS = {
     'user.photo_require',
     'user.industry_approve',
     'user.industry_reject',
+    'user.catalog_approve',
+    'user.catalog_reject',
   ],
   profile: ['user.profile_edit'],
-  home: ['home.edit'],
-  roles: ['user.admin_grant', 'user.admin_revoke'],
+  home: ['home.edit', 'catalog.pins'],
+  roles: ['user.admin_grant', 'user.admin_revoke', 'user.role_set', 'user.role_remove'],
   ambassador: ['ambassador.status'],
   request: ['catalog_request.status'],
+  sessions: ['session.cancel', 'session.report_resolve'],
+  reviews: ['review.hide', 'review.unhide'],
 } as const;
 export type AuditActionGroup = keyof typeof AUDIT_ACTION_GROUPS;
 export const AUDIT_GROUPS = Object.keys(AUDIT_ACTION_GROUPS) as AuditActionGroup[];
@@ -156,6 +195,8 @@ export const CONTACT_LISTS = [
   'waitlist',
   'ambassadors',
   'requests',
+  'sessions',
+  'reviews',
 ] as const;
 export type ContactList = (typeof CONTACT_LISTS)[number];
 export const contactListSchema = z.enum(CONTACT_LISTS);

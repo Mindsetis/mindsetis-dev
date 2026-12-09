@@ -1,8 +1,7 @@
 import 'server-only';
 
-import { notFound } from 'next/navigation';
-import { cache } from 'react';
-
+import { getViewerRole, requireAdminPermission } from '@/lib/admin/access';
+import { staffCan } from '@/lib/admin/permissions';
 import {
   type PagedResult,
   pagedResult,
@@ -10,7 +9,7 @@ import {
   searchFilters,
   wholePattern,
 } from '@/lib/admin/search';
-import { getStaffRole } from '@/lib/auth/guards';
+import { countOpenSessionReports } from '@/lib/admin/sessions-queries';
 import { sanitizeHomeBlocks } from '@/lib/home-content/sanitize';
 import { createClient } from '@/lib/supabase/server';
 import type { Database } from '@/lib/supabase/types.gen';
@@ -35,24 +34,22 @@ import {
 } from '@/lib/validation/admin';
 
 /**
- * Back-office reads (admin panel step 1, 14.11.2026). Everything goes through the CALLER's
- * session: RLS lets staff read profiles / mindsetter_profiles / ambassador_applications / leads /
- * newsletter_emails / homepage_waitlist / staff_audit_log (and admins catalog_requests), and `staff_list_users()` (SECURITY
- * DEFINER, admins only) adds the email and last sign-in from `auth.users`. No service role here.
+ * Back-office reads (admin panel step 1, 14.11.2026; team roles since 09.12.2026). Everything
+ * goes through the CALLER's session: RLS (`staff_can`) lets each team role read what its
+ * permission covers, and `staff_list_users()` (SECURITY DEFINER, `users.view`) adds the email and
+ * last sign-in from `auth.users`. No service role here.
  *
- * Every reader starts with `requireAdminViewer()`: the admin layout already 404s non-admins,
- * but a layout is not guaranteed to re-run for every page request under it, so pages that show
- * personal data check the role themselves too (cached per request, one lookup).
+ * Every reader starts with `requireAdminPermission(<permission>)` (404 without it): the admin
+ * layout only checks "is on the team", and a layout is not guaranteed to re-run for every page
+ * request under it, so each reader checks the permission it needs itself (one role lookup per
+ * request).
  */
-const requireAdminViewer = cache(async () => {
-  if ((await getStaffRole()) !== 'admin') notFound();
-});
 
 export type AdminUserRow = Database['public']['Functions']['staff_list_users']['Returns'][number];
 type LeadRow = Database['public']['Functions']['staff_list_leads']['Returns'][number];
 
 export async function listAdminUsers(filter: AdminUsersFilter): Promise<PagedResult<AdminUserRow>> {
-  await requireAdminViewer();
+  await requireAdminPermission('users.view');
   const supabase = await createClient();
   const { perPage } = filter;
   const run = (page: number) =>
@@ -63,6 +60,7 @@ export async function listAdminUsers(filter: AdminUsersFilter): Promise<PagedRes
       p_published: filter.published ? filter.published === 'yes' : undefined,
       p_blocked: filter.blocked ? filter.blocked === 'yes' : undefined,
       p_industry_pending: filter.industry === 'pending' ? true : undefined,
+      p_catalog_status: filter.review,
       p_limit: perPage,
       p_offset: (page - 1) * perPage,
     });
@@ -82,6 +80,10 @@ export async function listAdminUsers(filter: AdminUsersFilter): Promise<PagedRes
 }
 
 export type AdminUserDetail = AdminUserRow & {
+  /** Last catalog decision: when, by whom (a readable label), and the note a rejection carried. */
+  catalogReviewedAt: string | null;
+  catalogReviewedBy: string | null;
+  catalogReviewNote: string | null;
   industries: string[];
   languages: string[];
   city: string | null;
@@ -91,22 +93,42 @@ export type AdminUserDetail = AdminUserRow & {
 };
 
 export async function getAdminUser(id: string): Promise<AdminUserDetail | null> {
-  await requireAdminViewer();
+  await requireAdminPermission('users.view');
   const supabase = await createClient();
-  const [{ data: rows, error }, { data: profile }, { data: mindsetter }] = await Promise.all([
-    supabase.rpc('staff_list_users', { p_user_id: id, p_limit: 1 }),
-    supabase
-      .from('profiles')
-      .select('industries, languages, city, country, bio')
-      .eq('id', id)
-      .maybeSingle(),
-    supabase.from('mindsetter_profiles').select('id').eq('id', id).maybeSingle(),
-  ]);
+  const [{ data: rows, error }, { data: profile }, { data: mindsetter }, { data: review }] =
+    await Promise.all([
+      supabase.rpc('staff_list_users', { p_user_id: id, p_limit: 1 }),
+      supabase
+        .from('profiles')
+        .select('industries, languages, city, country, bio')
+        .eq('id', id)
+        .maybeSingle(),
+      supabase.from('mindsetter_profiles').select('id').eq('id', id).maybeSingle(),
+      // The team's last catalog decision lives in its own staff-only table (09.12.2026): the
+      // note and the reviewer are never readable by other members.
+      supabase
+        .from('profile_catalog_reviews')
+        .select('reviewed_at, reviewed_by, note')
+        .eq('profile_id', id)
+        .maybeSingle(),
+    ]);
   if (error) console.error('[admin] staff_list_users (one) failed:', error.message);
   const row = rows?.[0];
   if (!row) return null;
+  let reviewedBy: string | null = null;
+  if (review?.reviewed_by) {
+    const { data: reviewer } = await supabase
+      .from('profiles')
+      .select('username, full_name, last_name')
+      .eq('id', review.reviewed_by)
+      .maybeSingle();
+    reviewedBy = reviewer ? profileLabel(reviewer) : null;
+  }
   return {
     ...row,
+    catalogReviewedAt: review?.reviewed_at ?? null,
+    catalogReviewedBy: reviewedBy,
+    catalogReviewNote: review?.note ?? null,
     industries: profile?.industries ?? [],
     languages: profile?.languages ?? [],
     city: profile?.city ?? null,
@@ -124,6 +146,7 @@ export type AdminOverview = {
   unpublishedMindsetters: number;
   blocked: number;
   pendingIndustries: number;
+  pendingCatalogReview: number;
   newAmbassadorApplications: number;
   newCatalogRequests: number;
   newsletter: number;
@@ -131,72 +154,151 @@ export type AdminOverview = {
   waitlist: number;
 };
 
+type CountResult = { count: number | null; error: { message: string } | null };
+
+/**
+ * Runs a count only when the viewer's role may read it; otherwise 0 without touching the table
+ * or function (a role that can't use it would get an empty RLS result or a 42501 anyway).
+ */
+async function countIf(
+  allowed: boolean,
+  label: string,
+  run: () => PromiseLike<CountResult>,
+): Promise<number> {
+  if (!allowed) return 0;
+  const result = await run();
+  if (result.error) console.error(`[admin] ${label} count failed:`, result.error.message);
+  return result.count ?? 0;
+}
+
+/** Profiles waiting for the catalog review (`staff_catalog_pending_count`; needs users.view). */
+async function countPendingCatalogReview(supabase: Supabase): Promise<number> {
+  const { data, error } = await supabase.rpc('staff_catalog_pending_count');
+  if (error) {
+    console.error('[admin] pending catalog review count failed:', error.message);
+    return 0;
+  }
+  return Number(data ?? 0);
+}
+
+/** Numbers of the overview; what the viewer's team role can't read is left at 0. */
 export async function getAdminOverview(): Promise<AdminOverview> {
-  await requireAdminViewer();
+  const role = await requireAdminPermission('admin.access');
+  const can = (permission: Parameters<typeof staffCan>[1]) => staffCan(role, permission);
   const supabase = await createClient();
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const head = { count: 'exact' as const, head: true };
-  const results = await Promise.all([
-    supabase.from('profiles').select('id', head).eq('account_type', 'member'),
-    supabase.from('profiles').select('id', head).eq('account_type', 'mindsetter'),
-    supabase.from('profiles').select('id', head).gte('created_at', weekAgo),
-    supabase.from('profiles').select('id', head).eq('verification_status', 'verified'),
-    supabase.from('mindsetter_profiles').select('id', head).eq('is_public', false),
-    supabase.from('profiles').select('id', head).eq('is_blocked', true),
-    supabase
-      .from('profiles')
-      .select('id', head)
-      .eq('industry_custom_status', 'pending')
-      .not('industry_custom', 'is', null),
-    supabase.from('ambassador_applications').select('id', head).eq('status', 'new'),
-    supabase.from('newsletter_emails').select('id', head),
-    supabase.from('leads').select('id', head),
-    supabase.from('homepage_waitlist').select('id', head),
-    supabase.from('catalog_requests').select('id', head).eq('status', 'new'),
+  const users = can('users.view');
+  const contacts = can('contacts.view');
+  const requests = can('requests.manage');
+  const [
+    members,
+    mindsetters,
+    newThisWeek,
+    verified,
+    unpublished,
+    blocked,
+    pendingIndustries,
+    pendingCatalogReview,
+    ambassadors,
+    newsletter,
+    leads,
+    waitlist,
+    catalogRequests,
+  ] = await Promise.all([
+    countIf(users, 'members', () =>
+      supabase.from('profiles').select('id', head).eq('account_type', 'member'),
+    ),
+    countIf(users, 'mindsetters', () =>
+      supabase.from('profiles').select('id', head).eq('account_type', 'mindsetter'),
+    ),
+    countIf(users, 'new users', () =>
+      supabase.from('profiles').select('id', head).gte('created_at', weekAgo),
+    ),
+    countIf(users, 'verified', () =>
+      supabase.from('profiles').select('id', head).eq('verification_status', 'verified'),
+    ),
+    countIf(users, 'unpublished', () =>
+      supabase.from('mindsetter_profiles').select('id', head).eq('is_public', false),
+    ),
+    countIf(users, 'blocked', () =>
+      supabase.from('profiles').select('id', head).eq('is_blocked', true),
+    ),
+    countIf(users, 'pending industries', () =>
+      supabase
+        .from('profiles')
+        .select('id', head)
+        .eq('industry_custom_status', 'pending')
+        .not('industry_custom', 'is', null),
+    ),
+    users ? countPendingCatalogReview(supabase) : Promise.resolve(0),
+    countIf(requests, 'ambassadors', () =>
+      supabase.from('ambassador_applications').select('id', head).eq('status', 'new'),
+    ),
+    countIf(contacts, 'newsletter', () => supabase.from('newsletter_emails').select('id', head)),
+    countIf(contacts, 'leads', () => supabase.from('leads').select('id', head)),
+    countIf(contacts, 'waitlist', () => supabase.from('homepage_waitlist').select('id', head)),
+    countIf(requests, 'catalog requests', () =>
+      supabase.from('catalog_requests').select('id', head).eq('status', 'new'),
+    ),
   ]);
-  const counts = results.map((r) => {
-    if (r.error) console.error('[admin] overview count failed:', r.error.message);
-    return r.count ?? 0;
-  });
-  const at = (index: number) => counts[index] ?? 0;
   return {
-    members: at(0),
-    mindsetters: at(1),
-    newThisWeek: at(2),
-    verified: at(3),
-    unpublishedMindsetters: at(4),
-    blocked: at(5),
-    pendingIndustries: at(6),
-    newAmbassadorApplications: at(7),
-    newsletter: at(8),
-    leads: at(9),
-    waitlist: at(10),
-    newCatalogRequests: at(11),
+    members,
+    mindsetters,
+    newThisWeek,
+    verified,
+    unpublishedMindsetters: unpublished,
+    blocked,
+    pendingIndustries,
+    pendingCatalogReview,
+    newAmbassadorApplications: ambassadors,
+    newCatalogRequests: catalogRequests,
+    newsletter,
+    leads,
+    waitlist,
   };
 }
 
-/** Counts shown on the admin menu: things waiting for a decision. */
+/**
+ * Counts shown on the admin menu: things waiting for a decision. Only what the viewer's team role
+ * can open is counted (the rest stays 0 and is not queried).
+ */
 export async function getAdminNavBadges(): Promise<{
   users: number;
+  review: number;
   ambassadors: number;
   requests: number;
+  reports: number;
 }> {
-  await requireAdminViewer();
+  const role = await getViewerRole();
+  const can = (permission: Parameters<typeof staffCan>[1]) => staffCan(role, permission);
   const supabase = await createClient();
   const head = { count: 'exact' as const, head: true };
-  const [pendingIndustries, newApplications, newRequests] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select('id', head)
-      .eq('industry_custom_status', 'pending')
-      .not('industry_custom', 'is', null),
-    supabase.from('ambassador_applications').select('id', head).eq('status', 'new'),
-    supabase.from('catalog_requests').select('id', head).eq('status', 'new'),
+  const users = can('users.view');
+  const requests = can('requests.manage');
+  const [pendingIndustries, review, newApplications, newRequests, openReports] = await Promise.all([
+    countIf(users, 'nav industries', () =>
+      supabase
+        .from('profiles')
+        .select('id', head)
+        .eq('industry_custom_status', 'pending')
+        .not('industry_custom', 'is', null),
+    ),
+    users ? countPendingCatalogReview(supabase) : Promise.resolve(0),
+    countIf(requests, 'nav ambassadors', () =>
+      supabase.from('ambassador_applications').select('id', head).eq('status', 'new'),
+    ),
+    countIf(requests, 'nav requests', () =>
+      supabase.from('catalog_requests').select('id', head).eq('status', 'new'),
+    ),
+    can('sessions.view') ? countOpenSessionReports() : Promise.resolve(0),
   ]);
   return {
-    users: pendingIndustries.count ?? 0,
-    ambassadors: newApplications.count ?? 0,
-    requests: newRequests.count ?? 0,
+    users: pendingIndustries,
+    review,
+    ambassadors: newApplications,
+    requests: newRequests,
+    reports: openReports,
   };
 }
 
@@ -323,7 +425,9 @@ export async function listAuditEntries({
   targetUserId,
   limit = 100,
 }: { targetUserId?: string; limit?: number } = {}): Promise<AdminAuditEntry[]> {
-  await requireAdminViewer();
+  // Shown on the overview and the user card, which every team role opens: no log without
+  // `audit.view` (RLS would return nothing anyway) instead of a 404.
+  if (!staffCan(await getViewerRole(), 'audit.view')) return [];
   const supabase = await createClient();
   let query = supabase
     .from('staff_audit_log')
@@ -357,7 +461,7 @@ async function findProfileIds(supabase: Supabase, q: string): Promise<string[]> 
 export async function listAuditPage(
   filter: AdminAuditFilter,
 ): Promise<PagedResult<AdminAuditEntry>> {
-  await requireAdminViewer();
+  await requireAdminPermission('audit.view');
   const supabase = await createClient();
   const clauses: string[] = [];
   if (filter.q) {
@@ -387,7 +491,7 @@ export async function listAuditPage(
 
 /** The people who appear as the acting admin in the log (for the filter select). */
 export async function listAuditActors(): Promise<{ id: string; name: string }[]> {
-  await requireAdminViewer();
+  await requireAdminPermission('audit.view');
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('staff_audit_log')
@@ -428,7 +532,7 @@ export async function listAmbassadorApplications(
   filter: AdminAmbassadorsFilter,
   paging: AdminPaging,
 ): Promise<PagedResult<AmbassadorApplicationRow>> {
-  await requireAdminViewer();
+  await requireAdminPermission('requests.manage');
   const supabase = await createClient();
   const {
     rows: data,
@@ -474,7 +578,7 @@ export async function listAmbassadorApplications(
 export async function countAmbassadorStatuses(
   filter: AdminAmbassadorsFilter,
 ): Promise<Record<AmbassadorStatus | 'all', number>> {
-  await requireAdminViewer();
+  await requireAdminPermission('requests.manage');
   const supabase = await createClient();
   const counts = await Promise.all(
     AMBASSADOR_STATUSES.map(async (status) => {
@@ -512,7 +616,7 @@ export async function listCatalogRequests(
   filter: AdminRequestsFilter,
   paging: AdminPaging,
 ): Promise<PagedResult<CatalogRequestRow>> {
-  await requireAdminViewer();
+  await requireAdminPermission('requests.manage');
   const supabase = await createClient();
   const {
     rows: data,
@@ -556,7 +660,7 @@ export async function listCatalogRequests(
 export async function countCatalogRequestStatuses(
   filter: AdminRequestsFilter,
 ): Promise<Record<CatalogRequestStatus | 'all', number>> {
-  await requireAdminViewer();
+  await requireAdminPermission('requests.manage');
   const supabase = await createClient();
   const counts = await Promise.all(
     CATALOG_REQUEST_STATUSES.map(async (status) => {
@@ -586,7 +690,7 @@ export async function listContacts(
   filter: AdminContactsFilter,
   paging: AdminPaging,
 ): Promise<ContactRows> {
-  await requireAdminViewer();
+  await requireAdminPermission('contacts.view');
   const supabase = await createClient();
   if (filter.list === 'leads') {
     // Status per lead is worked out live from the account with the same email (19.11.2026):
@@ -673,7 +777,7 @@ export async function listContacts(
 
 /** Unfiltered size of each contact list, for the tabs. */
 export async function countContactLists(): Promise<Record<ContactTab, number>> {
-  await requireAdminViewer();
+  await requireAdminPermission('contacts.view');
   const supabase = await createClient();
   const head = { count: 'exact' as const, head: true };
   const [leads, newsletter, waitlist] = await Promise.all([
@@ -696,7 +800,7 @@ export async function listExportRows(
   list: ContactList,
   params: Record<string, string | undefined>,
 ): Promise<{ columns: string[]; rows: Record<string, string>[] }> {
-  await requireAdminViewer();
+  await requireAdminPermission('users.export');
   const paging = { limit: ADMIN_EXPORT_LIMIT };
 
   if (list === 'requests') {
@@ -785,7 +889,7 @@ export type AdminHomeBlockRow = {
 
 /** The home page's edited blocks, fresh (not the site's cached copy) — for the admin editor. */
 export async function listHomeBlocksForAdmin(): Promise<Map<string, AdminHomeBlockRow>> {
-  await requireAdminViewer();
+  await requireAdminPermission('site.edit');
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('homepage_blocks')
@@ -807,19 +911,23 @@ export async function listHomeBlocksForAdmin(): Promise<Map<string, AdminHomeBlo
   );
 }
 
-/** Profiles for the Top Mindsetters picker, in the given order, with their page's visibility. */
+/**
+ * Profiles for the Top Mindsetters picker, in the given order, with their page's visibility —
+ * a page counts as visible only when it's published AND the team didn't reject the profile in
+ * the catalog review (09.12.2026), the same rule the home page itself applies.
+ */
 export async function listMindsetterOptions(
   ids: string[],
 ): Promise<
   { id: string; name: string; username: string; avatarUrl: string | null; isPublic: boolean }[]
 > {
-  await requireAdminViewer();
+  await requireAdminPermission('site.edit');
   if (ids.length === 0) return [];
   const supabase = await createClient();
   const [{ data: rows }, { data: pages }] = await Promise.all([
     supabase
       .from('profiles')
-      .select('id, username, full_name, last_name, avatar_url')
+      .select('id, username, full_name, last_name, avatar_url, catalog_status')
       .in('id', ids),
     supabase.from('mindsetter_profiles').select('id, is_public').in('id', ids),
   ]);
@@ -835,8 +943,41 @@ export async function listMindsetterOptions(
         name: name || `@${row.username}`,
         username: row.username,
         avatarUrl: row.avatar_url,
-        isPublic: visible.get(id) ?? false,
+        isPublic: (visible.get(id) ?? false) && row.catalog_status !== 'rejected',
       },
     ];
   });
+}
+
+export type CatalogPinKind = 'mindsetter' | 'member';
+
+export type CatalogPinPerson = {
+  id: string;
+  name: string;
+  username: string;
+  avatarUrl: string | null;
+  /** `false` = pinned but not listed right now (hidden, not approved or profile not finished). */
+  inCatalog: boolean;
+};
+
+/** The people pinned to the front of the catalog's All tab for one kind, in order. */
+export async function listCatalogPins(kind: CatalogPinKind): Promise<CatalogPinPerson[]> {
+  await requireAdminPermission('site.edit');
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('staff_list_catalog_pins', { p_kind: kind });
+  if (error) {
+    console.error('[admin] catalog pins read failed:', error.message);
+    return [];
+  }
+  const rows: Database['public']['Functions']['staff_list_catalog_pins']['Returns'] = data ?? [];
+  return rows
+    .slice()
+    .sort((a, b) => a.position - b.position)
+    .map((row) => ({
+      id: row.id,
+      name: [row.full_name, row.last_name].filter(Boolean).join(' ').trim() || `@${row.username}`,
+      username: row.username,
+      avatarUrl: row.avatar_url,
+      inCatalog: row.in_catalog,
+    }));
 }

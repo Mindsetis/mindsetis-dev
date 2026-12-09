@@ -17,6 +17,7 @@ import { createAction } from '@/lib/api';
 import { ActionError } from '@/lib/api/errors';
 import { requireUser } from '@/lib/auth/guards';
 import { sendWelcomeEmail } from '@/lib/auth/send-welcome-email';
+import { notifyTeamProfileWaiting } from '@/lib/moderation/server';
 import { assertWithinRateLimit } from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { buildProfileSchema } from '@/lib/validation/build-profile';
@@ -107,6 +108,8 @@ export const saveBuildProfile = createAction(buildProfileSchema, async (input) =
   const userName =
     typeof user.user_metadata.full_name === 'string' ? user.user_metadata.full_name : undefined;
   await sendWelcomeEmailBestEffort(user.email, userName);
+  // The Member profile is complete: the team reviews it before it appears in the catalog.
+  await notifyTeamProfileWaiting(user.id);
 
   return { email: user.email ?? null };
 });

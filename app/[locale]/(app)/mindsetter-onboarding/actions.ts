@@ -20,6 +20,7 @@ import { ActionError } from '@/lib/api/errors';
 import { requireUser } from '@/lib/auth/guards';
 import { isMindsetterAutoPublishEnabled } from '@/lib/config/mindsetter-publication';
 import { fetchLinkPreview, type LinkPreview } from '@/lib/link-preview';
+import { notifyTeamProfileWaiting } from '@/lib/moderation/server';
 import { firstMissingMindsetterStep } from '@/lib/profile/completeness';
 import {
   profileSubjectFields,
@@ -388,6 +389,8 @@ async function promoteIfCoreWizardDone(
       console.error('[mindsetter-onboarding] finalize: auto-publish failed:', publishError);
     }
   }
+  // A new Mindsetter page waits for the team's catalog review (a no-op once approved).
+  await notifyTeamProfileWaiting(userId);
 
   return { finalized: true, onboardingStep };
 }

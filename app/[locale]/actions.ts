@@ -19,6 +19,7 @@ import { ActionError } from '@/lib/api/errors';
 import { emailHasConfirmedAccount } from '@/lib/auth/account-lookup';
 import { siteUrl } from '@/lib/auth/site-url';
 import { enqueueEmail } from '@/lib/email';
+import { notifyTeam } from '@/lib/email/team';
 import { assertWithinRateLimit, emailBucket } from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createServiceClient } from '@/lib/supabase/service';
@@ -338,18 +339,22 @@ export const submitAmbassadorApplication = createAction(
     // no login required). A guest under a registered address is stored as a guest row and the
     // BEFORE INSERT trigger links user_id by confirmed email; the response is identical either way.
 
-    const { error } = await service.from('ambassador_applications').insert({
-      user_id: applicant.userId,
-      applicant_type: applicant.type,
-      first_name: applicant.firstName,
-      last_name: applicant.lastName,
-      email: applicant.email,
-      // Skipped questions are stored as NULL, never as an empty string.
-      event_experience: input.eventExperience || null,
-      communities: input.communities || null,
-      communities_feedback: input.communitiesFeedback || null,
-      locale,
-    });
+    const { data: inserted, error } = await service
+      .from('ambassador_applications')
+      .insert({
+        user_id: applicant.userId,
+        applicant_type: applicant.type,
+        first_name: applicant.firstName,
+        last_name: applicant.lastName,
+        email: applicant.email,
+        // Skipped questions are stored as NULL, never as an empty string.
+        event_experience: input.eventExperience || null,
+        communities: input.communities || null,
+        communities_feedback: input.communitiesFeedback || null,
+        locale,
+      })
+      .select('id')
+      .single();
 
     if (error) {
       console.error('[marketing.submitAmbassadorApplication] insert failed:', {
@@ -390,6 +395,22 @@ export const submitAmbassadorApplication = createAction(
         message: emailError instanceof Error ? emailError.message : String(emailError),
       });
     }
+
+    // The team inbox gets a notice too (09.12.2026, after the 19.11 call; best effort).
+    await notifyTeam({
+      kind: 'ambassador_application',
+      rows: [
+        { label: 'Name', value: `${applicant.firstName} ${applicant.lastName}` },
+        { label: 'Email', value: applicant.email },
+        { label: 'Applies as', value: applicant.type },
+        { label: 'Event experience', value: input.eventExperience },
+        { label: 'Communities', value: input.communities },
+        { label: 'Communities feedback', value: input.communitiesFeedback },
+      ],
+      adminPath: '/admin/ambassadors',
+      dedupKey: `ambassador-application:${inserted.id}`,
+      replyTo: applicant.email,
+    });
 
     return null;
   },

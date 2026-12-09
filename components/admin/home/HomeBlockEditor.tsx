@@ -1,17 +1,17 @@
 'use client';
 
-import { ArrowDown, ArrowUp, Plus, RotateCcw, Save, Search, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 
 import {
   type MindsetterOption,
   saveHomeBlock,
   searchMindsetters,
 } from '@/app/[locale]/(app)/admin/home/actions';
+import { PeoplePicker } from '@/components/admin/PeoplePicker';
 import { ADMIN_FIELD, ADMIN_PANEL, StatusPill } from '@/components/admin/ui';
 import { useSectionDirtyGuard } from '@/components/dashboard/unsaved-changes';
-import { AccountAvatar } from '@/components/layout/AccountAvatar';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { useRouter } from '@/i18n/navigation';
@@ -140,7 +140,7 @@ export function HomeBlockEditor({
         </section>
       ) : null}
 
-      {people !== undefined ? <PeoplePicker chosen={chosen} onChange={setChosen} /> : null}
+      {people !== undefined ? <HomePeoplePicker chosen={chosen} onChange={setChosen} /> : null}
 
       {cardLinks !== undefined ? (
         <section className={cn(ADMIN_PANEL, 'flex flex-col gap-3 p-5 sm:p-6')}>
@@ -592,7 +592,12 @@ function ListEditor({
   );
 }
 
-function PeoplePicker({
+const searchHomeMindsetters = async (q: string): Promise<MindsetterOption[]> => {
+  const result = await searchMindsetters({ q });
+  return result.ok ? result.data : [];
+};
+
+function HomePeoplePicker({
   chosen,
   onChange,
 }: {
@@ -600,154 +605,22 @@ function PeoplePicker({
   onChange: (people: MindsetterOption[]) => void;
 }) {
   const t = useTranslations('admin.home.editor');
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<MindsetterOption[]>([]);
-  const [searched, setSearched] = useState(false);
-
-  useEffect(() => {
-    const q = query.trim();
-    if (!q) return;
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      const result = await searchMindsetters({ q });
-      if (cancelled) return;
-      setResults(result.ok ? result.data : []);
-      setSearched(true);
-    }, 300);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [query]);
-
-  const chosenIds = new Set(chosen.map((person) => person.id));
-  const showResults = query.trim().length > 0;
-
   return (
-    <section className={cn(ADMIN_PANEL, 'flex flex-col gap-4 p-5 sm:p-6')}>
-      <div className="flex flex-col gap-1">
-        <h2 className="flex items-center gap-2 text-base font-bold">
-          {t('people')}
-          <span className="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-xs font-medium">
-            {chosen.length}
-          </span>
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('peopleHint')}</p>
-      </div>
-
-      {chosen.length === 0 ? (
-        <p className="rounded-xl bg-white/[0.03] p-4 text-sm text-muted-foreground">
-          {t('noPeople')}
-        </p>
-      ) : (
-        <ol className="flex flex-col gap-2">
-          {chosen.map((person, index) => (
-            <li
-              key={person.id}
-              className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]"
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="w-5 text-center text-sm font-bold text-primary">{index + 1}</span>
-                <AccountAvatar
-                  avatarUrl={person.avatarUrl}
-                  displayName={person.name}
-                  className="size-9 shrink-0"
-                />
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm font-bold">{person.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">@{person.username}</span>
-                </span>
-                {!person.isPublic ? (
-                  <StatusPill tone="warning">{t('hiddenPage')}</StatusPill>
-                ) : null}
-              </span>
-              <span className="flex shrink-0 gap-1.5">
-                <button
-                  type="button"
-                  className={ICON_BUTTON}
-                  aria-label={t('moveUp')}
-                  disabled={index === 0}
-                  onClick={() => onChange(move(chosen, index, index - 1))}
-                >
-                  <ArrowUp />
-                </button>
-                <button
-                  type="button"
-                  className={ICON_BUTTON}
-                  aria-label={t('moveDown')}
-                  disabled={index === chosen.length - 1}
-                  onClick={() => onChange(move(chosen, index, index + 1))}
-                >
-                  <ArrowDown />
-                </button>
-                <button
-                  type="button"
-                  className={cn(ICON_BUTTON, 'hover:bg-error/10 hover:text-error')}
-                  aria-label={t('remove')}
-                  onClick={() => onChange(chosen.filter((p) => p.id !== person.id))}
-                >
-                  <Trash2 />
-                </button>
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-
-      <label className="relative">
-        <span className="sr-only">{t('search')}</span>
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            if (!event.target.value.trim()) {
-              setResults([]);
-              setSearched(false);
-            }
-          }}
-          placeholder={t('search')}
-          className={cn(ADMIN_FIELD, 'pl-9')}
-        />
-      </label>
-      {showResults && searched ? (
-        results.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('noResults')}</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {results.map((person) => (
-              <li key={person.id}>
-                <button
-                  type="button"
-                  disabled={chosenIds.has(person.id)}
-                  onClick={() => onChange([...chosen, person])}
-                  className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-white/[0.05] disabled:opacity-40"
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <AccountAvatar
-                      avatarUrl={person.avatarUrl}
-                      displayName={person.name}
-                      className="size-8 shrink-0"
-                    />
-                    <span className="truncate text-sm">
-                      {person.name}{' '}
-                      <span className="text-muted-foreground">@{person.username}</span>
-                    </span>
-                    {!person.isPublic ? (
-                      <StatusPill tone="warning">{t('hiddenPage')}</StatusPill>
-                    ) : null}
-                  </span>
-                  <Plus className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )
-      ) : null}
-    </section>
+    <PeoplePicker
+      chosen={chosen}
+      onChange={onChange}
+      search={searchHomeMindsetters}
+      warning={(person) => (person.isPublic ? null : t('hiddenPage'))}
+      labels={{
+        title: t('people'),
+        hint: t('peopleHint'),
+        empty: t('noPeople'),
+        search: t('search'),
+        noResults: t('noResults'),
+        moveUp: t('moveUp'),
+        moveDown: t('moveDown'),
+        remove: t('remove'),
+      }}
+    />
   );
 }

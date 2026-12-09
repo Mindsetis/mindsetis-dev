@@ -10,7 +10,10 @@ import {
 } from './templates/ambassador-application-email';
 import { GenericEmail, genericEmailSubject } from './templates/generic-email';
 import { PasswordResetEmail, passwordResetEmailSubject } from './templates/password-reset-email';
+import { ProfileReviewEmail, profileReviewEmailSubject } from './templates/profile-review-email';
+import { SessionNoticeEmail, sessionNoticeEmailSubject } from './templates/session-notice-email';
 import { SupportRequestEmail, supportRequestEmailSubject } from './templates/support-request-email';
+import { TeamNoticeEmail, teamNoticeEmailSubject } from './templates/team-notice-email';
 import { VerificationEmail, verificationEmailSubject } from './templates/verification-email';
 import { WelcomeEmail, welcomeEmailSubject } from './templates/welcome-email';
 
@@ -55,5 +58,17 @@ export const emailTemplateRegistry: { [K in EmailTemplateKey]: EmailTemplateDefi
   support_request: {
     render: (props, locale) => <SupportRequestEmail {...props} locale={locale} />,
     subject: (props) => supportRequestEmailSubject(props),
+  },
+  session_notice: {
+    render: (props, locale) => <SessionNoticeEmail {...props} locale={locale} />,
+    subject: (props, locale) => sessionNoticeEmailSubject(props, locale),
+  },
+  team_notice: {
+    render: (props, locale) => <TeamNoticeEmail {...props} locale={locale} />,
+    subject: (props) => teamNoticeEmailSubject(props),
+  },
+  profile_review: {
+    render: (props, locale) => <ProfileReviewEmail {...props} locale={locale} />,
+    subject: (props, locale) => profileReviewEmailSubject(props, locale),
   },
 };

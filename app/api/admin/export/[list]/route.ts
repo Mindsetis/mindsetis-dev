@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 
+import { type StaffPermission } from '@/lib/admin/permissions';
 import { listExportRows } from '@/lib/admin/queries';
 import { firstParams } from '@/lib/admin/search';
+import { listSessionExportRows } from '@/lib/admin/sessions-queries';
 import { ActionError } from '@/lib/api/errors';
-import { requireStaff } from '@/lib/auth/guards';
-import { contactListSchema } from '@/lib/validation/admin';
+import { requireStaffPermission } from '@/lib/auth/guards';
+import { type ContactList, contactListSchema } from '@/lib/validation/admin';
 
 export const runtime = 'nodejs';
 
@@ -15,8 +17,10 @@ const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
  * newsletter, waitlist, ambassador applications, catalog requests. `?format=xlsx` is a real Excel
  * workbook, `?format=csv` (the default) a UTF-8 CSV. The list's search / filter params
  * (`q`, `status`, `type`, ...) are honoured, so the file holds what the page showed (all pages,
- * up to 5000 rows). Admins only — `requireStaff('admin')` here, and the reads themselves run
- * through the caller's session, so RLS (`is_staff`) applies as well.
+ * up to 5000 rows). Team roles (09.12.2026): every export needs `users.export` (admin, manager)
+ * AND the permission of the list's own page (see `LIST_PERMISSION`) — an export is the whole list
+ * with e-mails in one file, so it is never wider than what the person can open. The reads
+ * themselves run through the caller's session, so RLS (`staff_can`) applies as well.
  *
  * The rows hold text typed by the public, so nothing may run as a formula:
  * - CSV: any cell starting with `= + - @` (or a tab/CR/LF) gets a leading apostrophe;
@@ -26,6 +30,17 @@ function csvCell(value: string): string {
   const safe = /^[=+\-@\t\r\n]/.test(value) ? `'${value}` : value;
   return `"${safe.replace(/"/g, '""')}"`;
 }
+
+/** The permission that opens each list's page; the export needs it on top of `users.export`. */
+const LIST_PERMISSION: Record<ContactList, StaffPermission> = {
+  leads: 'contacts.view',
+  newsletter: 'contacts.view',
+  waitlist: 'contacts.view',
+  ambassadors: 'requests.manage',
+  requests: 'requests.manage',
+  sessions: 'sessions.view',
+  reviews: 'sessions.view',
+};
 
 /** Header labels and widths of the Excel sheet; unknown columns fall back to a Title-cased key. */
 const COLUMN_LOOK: Record<string, { title: string; width: number; wrap?: boolean }> = {
@@ -44,11 +59,26 @@ const COLUMN_LOOK: Record<string, { title: string; width: number; wrap?: boolean
   communities: { title: 'Business clubs and communities', width: 60, wrap: true },
   communities_feedback: { title: 'What worked, what they would change', width: 60, wrap: true },
   created_at: { title: 'Date (UTC)', width: 20 },
+  starts_at: { title: 'Starts (UTC)', width: 20 },
+  mindsetter: { title: 'Mindsetter', width: 26 },
+  mindsetter_email: { title: 'Mindsetter email', width: 32 },
+  booker: { title: 'Booker', width: 26 },
+  booker_email: { title: 'Booker email', width: 32 },
+  duration_min: { title: 'Minutes', width: 10 },
+  topic: { title: 'Topic', width: 40, wrap: true },
+  open_reports: { title: 'Open reports', width: 14 },
+  review_rating: { title: 'Review stars', width: 13 },
+  rating: { title: 'Stars', width: 8 },
+  review: { title: 'Review', width: 70, wrap: true },
+  visibility: { title: 'Visibility', width: 12 },
+  hidden_reason: { title: 'Hidden reason', width: 40, wrap: true },
+  author: { title: 'Author', width: 26 },
+  author_email: { title: 'Author email', width: 32 },
   signed_up_at: { title: 'Account created (UTC)', width: 22 },
 };
 
 /** Columns written as real Excel dates. */
-const DATE_COLUMNS = new Set(['created_at', 'signed_up_at']);
+const DATE_COLUMNS = new Set(['created_at', 'signed_up_at', 'starts_at']);
 
 function titleCase(key: string): string {
   const text = key.replace(/_/g, ' ');
@@ -105,18 +135,22 @@ async function xlsxBody(columns: string[], rows: Record<string, string>[]): Prom
 }
 
 export async function GET(request: Request, { params }: { params: Promise<{ list: string }> }) {
+  const parsed = contactListSchema.safeParse((await params).list);
+  if (!parsed.success) return new NextResponse('Not found', { status: 404 });
+
   try {
-    await requireStaff('admin');
+    await requireStaffPermission('users.export');
+    await requireStaffPermission(LIST_PERMISSION[parsed.data]);
   } catch (error) {
     const status = error instanceof ActionError && error.code === 'unauthenticated' ? 401 : 403;
     return new NextResponse('Forbidden', { status });
   }
 
-  const parsed = contactListSchema.safeParse((await params).list);
-  if (!parsed.success) return new NextResponse('Not found', { status: 404 });
-
   const query = firstParams(Object.fromEntries(new URL(request.url).searchParams));
-  const { columns, rows } = await listExportRows(parsed.data, query);
+  const { columns, rows } =
+    parsed.data === 'sessions' || parsed.data === 'reviews'
+      ? await listSessionExportRows(parsed.data, query)
+      : await listExportRows(parsed.data, query);
   const date = new Date().toISOString().slice(0, 10);
   const base = `mindsetis-${parsed.data}-${date}`;
 

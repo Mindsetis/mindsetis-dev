@@ -17,11 +17,21 @@ import type { AdminAuditEntry } from '@/lib/admin/queries';
 
 /** Colour of an activity row by what kind of change it was. */
 function toneFor(action: string): PillTone {
-  if (/block$|industry_reject$|unverify$|unpublish$|photo_require$/.test(action)) {
-    return action.endsWith('.block') || action.endsWith('industry_reject') ? 'danger' : 'muted';
+  if (/block$|industry_reject$|unverify$|unpublish$|photo_require$|catalog_reject$/.test(action)) {
+    return action.endsWith('.block') ||
+      action.endsWith('industry_reject') ||
+      action.endsWith('catalog_reject')
+      ? 'danger'
+      : 'muted';
   }
-  if (action.includes('admin_')) return 'accent';
-  if (action.endsWith('.verify') || action.endsWith('industry_approve')) return 'success';
+  if (action.includes('admin_') || action.includes('role_')) return 'accent';
+  if (
+    action.endsWith('.verify') ||
+    action.endsWith('industry_approve') ||
+    action.endsWith('catalog_approve')
+  ) {
+    return 'success';
+  }
   if (action.startsWith('ambassador') || action.startsWith('catalog_request')) return 'warning';
   return 'info';
 }
@@ -75,12 +85,18 @@ export async function AuditList({
               isHomeEdit && entry.targetRef && tHome.has(`blocks.${entry.targetRef}`)
                 ? tHome(`blocks.${entry.targetRef}` as 'blocks.hero')
                 : null;
+            // Role changes name the new role; a catalog rejection shows its note.
+            const toRole = typeof entry.details.to_role === 'string' ? entry.details.to_role : null;
+            const note =
+              entry.action === 'user.catalog_reject' && typeof entry.details.note === 'string'
+                ? entry.details.note
+                : null;
             const status =
               typeof entry.details.status === 'string'
                 ? entry.details.status
                 : editedSections
                   ? editedSections + nickChange
-                  : homeBlock;
+                  : (toRole ?? note ?? homeBlock);
             const email = typeof entry.details.email === 'string' ? entry.details.email : null;
             return (
               <tr key={entry.id} className={ADMIN_TR}>

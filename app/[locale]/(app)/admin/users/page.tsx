@@ -29,7 +29,8 @@ type AdminUsersPageProps = {
 
 /**
  * Users list. Filters are a plain GET form — shareable URLs, no client state, works without JS.
- * Search covers name, username, email and company (`staff_list_users`).
+ * Search covers name, username, email and company (`staff_list_users`). `?review=pending` is the
+ * catalog review queue (people who finished their profile and wait for a decision).
  */
 export default async function AdminUsersPage({ params, searchParams }: AdminUsersPageProps) {
   const { locale } = await params;
@@ -46,6 +47,7 @@ export default async function AdminUsersPage({ params, searchParams }: AdminUser
     published: filter.published,
     blocked: filter.blocked,
     industry: filter.industry,
+    review: filter.review,
   };
   const filtered = Object.values(listParams).some(Boolean);
 
@@ -93,6 +95,16 @@ export default async function AdminUsersPage({ params, searchParams }: AdminUser
       label: t('filters.industry'),
       value: filter.industry,
       options: [{ value: 'pending', label: t('industry.pending') }],
+    },
+    {
+      name: 'review',
+      label: t('filters.review'),
+      value: filter.review,
+      options: [
+        { value: 'pending', label: t('review.pending') },
+        { value: 'approved', label: t('review.approved') },
+        { value: 'rejected', label: t('review.rejected') },
+      ],
     },
   ];
 

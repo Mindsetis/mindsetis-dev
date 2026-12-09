@@ -5,7 +5,9 @@ import type { AdminUserRow } from '@/lib/admin/queries';
 
 /**
  * The status pills of one user, colour-coded: verified (teal), page published (blue) / hidden
- * (grey), blocked (red), admin (gradient), own industry waiting for review (amber).
+ * (grey), blocked (red), team role (gradient), own industry waiting for review (amber), catalog
+ * review (amber waiting / grey while the profile isn't finished / red rejected; approved is the
+ * normal state and shows nothing, to keep the list calm).
  */
 export async function UserStatusBadges({ user }: { user: AdminUserRow }) {
   const t = await getTranslations('admin.users');
@@ -29,8 +31,19 @@ export async function UserStatusBadges({ user }: { user: AdminUserRow }) {
         <StatusPill tone="muted">{t('published.no')}</StatusPill>
       ) : null}
       {user.is_blocked ? <StatusPill tone="danger">{t('blocked.yes')}</StatusPill> : null}
-      {user.staff_role === 'admin' ? (
-        <StatusPill tone="accent">{t('badges.admin')}</StatusPill>
+      {user.staff_role === 'admin' ||
+      user.staff_role === 'manager' ||
+      user.staff_role === 'moderator' ? (
+        <StatusPill tone="accent">{t(`badges.${user.staff_role}`)}</StatusPill>
+      ) : null}
+      {user.catalog_status === 'pending' ? (
+        user.catalog_ready ? (
+          <StatusPill tone="warning">{t('badges.catalogWaiting')}</StatusPill>
+        ) : (
+          <StatusPill tone="muted">{t('badges.catalogNotReady')}</StatusPill>
+        )
+      ) : user.catalog_status === 'rejected' ? (
+        <StatusPill tone="danger">{t('badges.catalogRejected')}</StatusPill>
       ) : null}
       {user.industry_custom && user.industry_custom_status === 'pending' ? (
         <StatusPill tone="warning">{t('badges.industryPending')}</StatusPill>

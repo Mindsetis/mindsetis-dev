@@ -93,11 +93,19 @@ function ownStorageAvatar(url: string | null): string | null {
 
 const arg = (values: string[]) => (values.length ? values : null);
 
-/** One page of a tab. On a database error the tab shows as empty rather than failing the page. */
+/**
+ * One page of a tab. On a database error the tab shows as empty rather than failing the page.
+ * `pinnedFirst` (the All tab, 09.12.2026): people the team pinned in /admin/catalog-order come
+ * first in that order, then the usual sort.
+ */
 export async function loadCatalogPeople(
   kind: CatalogKind,
   filters: CatalogFilters,
-  { limit, offset = 0 }: { limit: number; offset?: number },
+  {
+    limit,
+    offset = 0,
+    pinnedFirst = false,
+  }: { limit: number; offset?: number; pinnedFirst?: boolean },
 ): Promise<CatalogPage> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('catalog_people', {
@@ -109,6 +117,7 @@ export async function loadCatalogPeople(
     p_languages: arg(filters.languages) ?? undefined,
     p_limit: limit,
     p_offset: offset,
+    p_pinned_first: pinnedFirst,
   });
   if (error) {
     console.error('[catalog] people read failed:', error.message);

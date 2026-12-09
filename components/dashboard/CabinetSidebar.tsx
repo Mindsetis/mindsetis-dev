@@ -16,6 +16,8 @@ import {
   SessionsSetupIcon,
   ViewProfileIcon,
 } from '@/components/icons/cabinet-nav-icons';
+import { NotificationsNavIcon } from '@/components/notifications/NotificationsNavIcon';
+import { useUnreadCount } from '@/components/notifications/unread-store';
 import { HelpSupportDialog } from '@/components/support/HelpSupportDialog';
 import { NotYetAvailable, type NotYetAvailableFeature } from '@/components/ui/not-yet-available';
 import { Link, usePathname } from '@/i18n/navigation';
@@ -40,6 +42,10 @@ export type CabinetSidebarProps = {
   username: string;
   /** The account's email — prefills the Help & Support dialog. */
   email: string;
+  /** Mindsetter: requests waiting for an answer — badge on the Bookings row. */
+  openRequests?: number;
+  /** Unread notifications — badge on the Notifications row (kept live by the shared store). */
+  unreadNotifications?: number;
 };
 
 /**
@@ -96,11 +102,17 @@ function NavItem({
   icon: Icon,
   label,
   active,
+  badge,
+  badgeLabel,
 }: {
   href: string;
   icon: ComponentType<NavIconProps>;
   label: string;
   active: boolean;
+  /** Count shown as a pill on the right; hidden when 0 / undefined. */
+  badge?: number;
+  /** Screen-reader text for the pill ("5 open requests"). */
+  badgeLabel?: string;
 }) {
   return (
     // `GuardedLink`, not the plain `Link` this used before Release-1 C-continuation
@@ -125,12 +137,30 @@ function NavItem({
       )}
       <Icon active={active} className="size-6 shrink-0" />
       {label}
+      {badge ? (
+        <>
+          <span
+            aria-hidden="true"
+            className="ml-auto rounded-[4px] bg-primary px-1.5 py-0.5 text-[11px] leading-none font-medium text-primary-foreground"
+          >
+            {badge}
+          </span>
+          {badgeLabel ? <span className="sr-only">{badgeLabel}</span> : null}
+        </>
+      ) : null}
     </GuardedLink>
   );
 }
 
-export function CabinetSidebar({ accountType, username, email }: CabinetSidebarProps) {
+export function CabinetSidebar({
+  accountType,
+  username,
+  email,
+  openRequests = 0,
+  unreadNotifications = 0,
+}: CabinetSidebarProps) {
   const t = useTranslations('dashboard.nav');
+  const unread = useUnreadCount(unreadNotifications);
   const pathname = usePathname();
   const [helpOpen, setHelpOpen] = useState(false);
 
@@ -173,7 +203,23 @@ export function CabinetSidebar({ accountType, username, email }: CabinetSidebarP
           {t('items.viewProfile')}
         </Link>
 
-        <NotYetAvailableItem icon={BookingsIcon} label={t('items.bookings')} feature="bookings" />
+        <NavItem
+          href="/dashboard/bookings"
+          icon={BookingsIcon}
+          label={t('items.bookings')}
+          active={pathname === '/dashboard/bookings'}
+          badge={accountType === 'mindsetter' ? openRequests : 0}
+          badgeLabel={t('bookingsBadge', { count: openRequests })}
+        />
+
+        <NavItem
+          href="/dashboard/notifications"
+          icon={NotificationsNavIcon}
+          label={t('items.notifications')}
+          active={pathname === '/dashboard/notifications'}
+          badge={unread}
+          badgeLabel={t('notificationsBadge', { count: unread })}
+        />
       </div>
 
       {accountType === 'mindsetter' && (

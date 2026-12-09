@@ -3,13 +3,16 @@ import type { ReactNode } from 'react';
 
 import { CabinetHeader } from '@/components/dashboard/CabinetHeader';
 import { CabinetSidebar } from '@/components/dashboard/CabinetSidebar';
+import { CatalogReviewBanner } from '@/components/dashboard/CatalogReviewBanner';
 import { MemberProfileReadyDialog } from '@/components/dashboard/MemberProfileReadyDialog';
 import { MemberStatusBanner } from '@/components/dashboard/MemberStatusBanner';
 import { PhotoReminderBanner } from '@/components/dashboard/PhotoReminderBanner';
 import { redirect } from '@/i18n/navigation';
 import { getCurrentUser } from '@/lib/auth/guards';
 import { HOME_PATH, LOGIN_PATH } from '@/lib/auth/onboarding-progress';
+import { countUnreadNotifications } from '@/lib/notifications/queries';
 import { loadCabinetProfile } from '@/lib/profile/cabinet';
+import { countOpenRequests } from '@/lib/sessions/queries';
 
 type DashboardLayoutProps = {
   children: ReactNode;
@@ -38,8 +41,13 @@ export default async function DashboardLayout({ children, params }: DashboardLay
   const { locale } = await params;
   setRequestLocale(locale);
 
+  let openRequests = 0;
   const cabinet = await loadCabinetProfile();
   const user = await getCurrentUser();
+  if (cabinet && user && cabinet.accountType === 'mindsetter') {
+    openRequests = await countOpenRequests(user.id);
+  }
+  const unreadNotifications = user ? await countUnreadNotifications(user.id) : 0;
   if (!cabinet) {
     // No session → log in. A session WITHOUT a `profiles` row must not go to `/login`: the
     // middleware bounces signed-in visitors off it straight back here, forever.
@@ -92,6 +100,8 @@ export default async function DashboardLayout({ children, params }: DashboardLay
             accountType={cabinet.accountType}
             username={cabinet.username}
             email={user?.email ?? ''}
+            openRequests={openRequests}
+            unreadNotifications={unreadNotifications}
           />
         </div>
       </aside>
@@ -117,6 +127,9 @@ export default async function DashboardLayout({ children, params }: DashboardLay
           accountType={cabinet.accountType}
           wizardStep={cabinet.mindsetterOnboardingStep}
         />
+
+        {/* The team's catalog review (09.12.2026): waiting (once complete) / not approved; nothing once approved. */}
+        <CatalogReviewBanner />
 
         {/* Release-1 C6 — mounted at the SHELL level (not the section-list page alone) so it
             fires no matter which cabinet screen a Member's `Save & Next` happens to land them on

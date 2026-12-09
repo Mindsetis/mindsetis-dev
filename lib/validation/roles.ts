@@ -11,5 +11,6 @@ export type AccountType = z.infer<typeof accountTypeSchema>;
 export const verificationStatusSchema = z.enum(['unverified', 'pending', 'verified', 'rejected']);
 export type VerificationStatus = z.infer<typeof verificationStatusSchema>;
 
-export const staffRoleSchema = z.enum(['admin', 'moderator']);
+/** Team roles (09.12.2026: + manager). What each may do — `lib/admin/permissions.ts`. */
+export const staffRoleSchema = z.enum(['admin', 'manager', 'moderator']);
 export type StaffRole = z.infer<typeof staffRoleSchema>;

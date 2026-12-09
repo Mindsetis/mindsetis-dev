@@ -86,7 +86,9 @@ type ChosenCard = {
  * The Mindsetters an admin picked for this row (admin → Home page → Top Mindsetters, 14.11.2026),
  * in the admin's order. Only published pages of Mindsetter accounts make it — a hidden or blocked
  * profile drops out on its own (RLS hides blocked profiles and unpublished pages from visitors),
- * so the admin's list can never put a non-public person on the home page.
+ * so the admin's list can never put a non-public person on the home page. A profile the team did
+ * not approve for the catalog (`catalog_status = 'rejected'`, 09.12.2026) drops out the same way —
+ * filtered here too so a staff viewer sees the same row as everyone else.
  */
 async function loadChosenMindsetters(ids: string[]): Promise<ChosenCard[]> {
   if (ids.length === 0) return [];
@@ -94,7 +96,12 @@ async function loadChosenMindsetters(ids: string[]): Promise<ChosenCard[]> {
   const [{ data: rows }, { data: pages }] = await Promise.all([
     // Blocked profiles are hidden by RLS for visitors; filtered here too so a staff viewer sees
     // the same row as everyone else.
-    supabase.from('profiles').select(CARD_COLUMNS).in('id', ids).eq('is_blocked', false),
+    supabase
+      .from('profiles')
+      .select(CARD_COLUMNS)
+      .in('id', ids)
+      .eq('is_blocked', false)
+      .neq('catalog_status', 'rejected'),
     supabase.from('mindsetter_profiles').select('id').in('id', ids).eq('is_public', true),
   ]);
   const published = new Set((pages ?? []).map((page) => page.id));

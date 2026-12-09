@@ -7,8 +7,10 @@ import { JoinIcon } from '@/components/icons/join-icon';
 import { AccountMenu } from '@/components/layout/AccountMenu';
 import { MindsetterWizardHeaderSlot } from '@/components/layout/MindsetterWizardHeaderSlot';
 import { UpgradeToMindsetterTrigger } from '@/components/mindsetter/UpgradeToMindsetterTrigger';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { Button } from '@/components/ui/button';
 import { NotYetAvailable } from '@/components/ui/not-yet-available';
+import { staffCan } from '@/lib/admin/permissions';
 import { ctaStateFromProfile, needsMindsetterStep } from '@/lib/auth/cta-state';
 import { getCurrentUser } from '@/lib/auth/guards';
 import {
@@ -16,6 +18,8 @@ import {
   memberWizardPath,
   mindsetterResumePath,
 } from '@/lib/auth/onboarding-redirect';
+import { countUnreadNotifications } from '@/lib/notifications/queries';
+import { countOpenRequests } from '@/lib/sessions/queries';
 import { createClient } from '@/lib/supabase/server';
 
 type HeaderProps = {
@@ -82,13 +86,15 @@ export default async function Header({ variant = 'full' }: HeaderProps) {
   } | null = null;
 
   let mindsetterStep: number | null = null;
-  let isAdmin = false;
+  let canOpenAdmin = false;
+  let openRequests = 0;
+  let unreadNotifications = 0;
 
   if (user) {
     const supabase = await createClient();
     // The staff row is the caller's own (RLS `staff_roles_read_own_or_staff`) — it only decides
-    // whether the account menu shows "Admin panel"; the panel itself re-checks the role.
-    const [{ data }, { data: staffRow }] = await Promise.all([
+    // whether the account menu shows "Admin panel" (any team role); the panel itself re-checks.
+    const [{ data }, { data: staffRow }, unreadCount] = await Promise.all([
       supabase
         .from('profiles')
         .select(
@@ -97,9 +103,16 @@ export default async function Header({ variant = 'full' }: HeaderProps) {
         .eq('id', user.id)
         .maybeSingle(),
       supabase.from('staff_roles').select('role').eq('user_id', user.id).maybeSingle(),
+      countUnreadNotifications(user.id),
     ]);
     profile = data;
-    isAdmin = staffRow?.role === 'admin';
+    unreadNotifications = unreadCount;
+    canOpenAdmin = staffCan(staffRow?.role, 'admin.access');
+
+    // Open session requests: a Mindsetter's badge on the account menu's Bookings row.
+    if (profile?.account_type === 'mindsetter') {
+      openRequests = await countOpenRequests(user.id);
+    }
 
     // Only a complete Member can be mid-way through the Mindsetter wizard, so only they pay for
     // the extra lookup ("Upgrade" vs. "Continue Registration", Release-2 П5).
@@ -141,6 +154,14 @@ export default async function Header({ variant = 'full' }: HeaderProps) {
             // — see the beacon Button's own comment for why (live-measured mobile-width fix,
             // 2026-09-17).
             <div className="flex items-center gap-2 lg:gap-4">
+              {/* Desktop only: the 375px row has no room for another 44px control next to the
+                  locale switcher, avatar and CTA, so phones reach notifications through the
+                  account sheet (row + dot on the avatar). The component stays mounted at every
+                  width because it also keeps the shared unread count fresh. */}
+              <div className="hidden lg:flex">
+                <NotificationBell initialUnread={unreadNotifications} />
+              </div>
+
               <AccountMenu
                 username={profile.username}
                 accountType={profile.account_type}
@@ -148,7 +169,9 @@ export default async function Header({ variant = 'full' }: HeaderProps) {
                 displayName={profile.full_name?.trim() || profile.username}
                 isVerified={profile.verification_status === 'verified'}
                 email={user?.email ?? ''}
-                isAdmin={isAdmin}
+                canOpenAdmin={canOpenAdmin}
+                openRequests={openRequests}
+                unreadNotifications={unreadNotifications}
               />
 
               {/* A4 "beacon" CTA — state from `lib/auth/cta-state.ts`, mapped to (label,

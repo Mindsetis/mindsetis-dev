@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { AdminEditHeader } from '@/components/admin/AdminEditHeader';
 import { ProfileSectionCard } from '@/components/dashboard/ProfileSectionCard';
 import { Link } from '@/i18n/navigation';
+import { requireAdminPermission } from '@/lib/admin/access';
 import { adminProfileEditHref } from '@/lib/admin/profile-edit';
 import { getAdminUser } from '@/lib/admin/queries';
 import { loadProfileOverview } from '@/lib/profile/cabinet';
@@ -23,6 +24,8 @@ export default async function AdminEditProfilePage({ params }: AdminEditProfileP
   const { locale, id } = await params;
   setRequestLocale(locale);
   if (!z.string().uuid().safeParse(id).success) notFound();
+  // Editing someone's profile is for admin and manager (`users.manage`), not moderators.
+  await requireAdminPermission('users.manage');
 
   const user = await getAdminUser(id);
   if (!user) notFound();

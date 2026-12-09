@@ -8,9 +8,15 @@ import { signOut } from '@/app/[locale]/(app)/(auth)/actions';
 import { GuardedLink } from '@/components/dashboard/GuardedLink';
 import { useUnsavedChanges } from '@/components/dashboard/unsaved-changes';
 import { MenuLogoutIcon, MenuSettingsIcon } from '@/components/icons/account-menu-icons';
-import { HelpIcon, MyProfileIcon, ViewProfileIcon } from '@/components/icons/cabinet-nav-icons';
+import {
+  BookingsIcon,
+  HelpIcon,
+  MyProfileIcon,
+  ViewProfileIcon,
+} from '@/components/icons/cabinet-nav-icons';
 import { AccountAvatar } from '@/components/layout/AccountAvatar';
 import { AccountSheet } from '@/components/layout/AccountSheet';
+import { useUnreadCount } from '@/components/notifications/unread-store';
 import { HelpSupportDialog } from '@/components/support/HelpSupportDialog';
 import {
   DropdownMenu,
@@ -33,8 +39,12 @@ export type AccountMenuProps = {
   isVerified: boolean;
   /** The account's email — prefills the Help & Support dialog. */
   email: string;
-  /** Shows the "Admin panel" item (admin role only; the panel re-checks it). */
-  isAdmin?: boolean;
+  /** Shows the "Admin panel" item (any team role: admin, manager, moderator; the panel re-checks it). */
+  canOpenAdmin?: boolean;
+  /** Mindsetter: requests waiting for an answer — badge on the Bookings item. */
+  openRequests?: number;
+  /** Unread notifications — dot on the phone avatar and a row in the sheet (the bell is desktop-only). */
+  unreadNotifications?: number;
 };
 
 /**
@@ -76,10 +86,14 @@ export function AccountMenu({
   displayName,
   isVerified,
   email,
-  isAdmin = false,
+  canOpenAdmin = false,
+  openRequests = 0,
+  unreadNotifications = 0,
 }: AccountMenuProps) {
   const t = useTranslations('nav.accountMenu');
+  const unread = useUnreadCount(unreadNotifications);
   const tAdmin = useTranslations('admin.nav');
+  const tNav = useTranslations('dashboard.nav');
   const router = useRouter();
   const { guard } = useUnsavedChanges();
   const [isSigningOut, startSignOut] = useTransition();
@@ -145,14 +159,25 @@ export function AccountMenu({
           onSignOut={handleSignOut}
           isSigningOut={isSigningOut}
           onOpenHelp={() => setHelpOpen(true)}
-          isAdmin={isAdmin}
+          canOpenAdmin={canOpenAdmin}
+          openRequests={openRequests}
+          unreadNotifications={unread}
           trigger={
             <button
               type="button"
               aria-label={t('trigger', { name: displayName })}
-              className={cn(AVATAR_SIZE_CLASSES, 'cursor-pointer rounded-full outline-none')}
+              className={cn(
+                AVATAR_SIZE_CLASSES,
+                'relative cursor-pointer rounded-full outline-none',
+              )}
             >
               {avatar}
+              {unread > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 right-0 size-3 rounded-full bg-primary ring-2 ring-card"
+                />
+              ) : null}
             </button>
           }
         />
@@ -213,9 +238,29 @@ export function AccountMenu({
               </GuardedLink>
             </DropdownMenuItem>
 
+            <DropdownMenuItem asChild>
+              <GuardedLink href="/dashboard/bookings">
+                <BookingsIcon active className="size-[19px] shrink-0 opacity-75" />
+                {tNav('items.bookings')}
+                {openRequests > 0 ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="ml-auto rounded-[4px] bg-primary px-1.5 py-0.5 text-[11px] leading-none font-medium text-primary-foreground"
+                    >
+                      {openRequests}
+                    </span>
+                    <span className="sr-only">
+                      {tNav('bookingsBadge', { count: openRequests })}
+                    </span>
+                  </>
+                ) : null}
+              </GuardedLink>
+            </DropdownMenuItem>
+
             <DropdownMenuSeparator />
 
-            {isAdmin ? (
+            {canOpenAdmin ? (
               <DropdownMenuItem asChild>
                 <GuardedLink href="/admin">
                   <ShieldCheck className="size-[19px] shrink-0 opacity-75" aria-hidden="true" />

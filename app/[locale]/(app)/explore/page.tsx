@@ -73,8 +73,11 @@ export default async function ExplorePage({ params, searchParams }: ExplorePageP
     return (kind === 'mindsetter') === (tab === 'mindsetters') ? CATALOG_PAGE_SIZE : 1;
   };
   const [mindsetters, members, countries] = await Promise.all([
-    loadCatalogPeople('mindsetter', filters, { limit: limitFor('mindsetter') }),
-    loadCatalogPeople('member', filters, { limit: limitFor('member') }),
+    loadCatalogPeople('mindsetter', filters, {
+      limit: limitFor('mindsetter'),
+      pinnedFirst: tab === 'all',
+    }),
+    loadCatalogPeople('member', filters, { limit: limitFor('member'), pinnedFirst: tab === 'all' }),
     tab === 'all'
       ? Promise.all([loadCatalogCountries('mindsetter'), loadCatalogCountries('member')]).then(
           mergeCountries,

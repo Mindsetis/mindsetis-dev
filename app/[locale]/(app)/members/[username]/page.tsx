@@ -41,7 +41,7 @@ const getProfileByUsername = cache(async (username: string, locale: string) => {
   const { data: profile } = await supabase
     .from('profiles')
     .select(
-      'id, account_type, username, full_name, last_name, avatar_url, bio, about, role, company, country, city, region_name, languages, interests, socials, verification_status, industries, industry_custom, industry_custom_status, is_blocked, page_hidden',
+      'id, account_type, username, full_name, last_name, avatar_url, bio, about, role, company, country, city, region_name, languages, interests, socials, verification_status, industries, industry_custom, industry_custom_status, is_blocked, page_hidden, catalog_status',
     )
     .eq('username', username)
     .eq('is_blocked', false)
@@ -50,7 +50,8 @@ const getProfileByUsername = cache(async (username: string, locale: string) => {
   if (!profile) return null;
   const {
     is_blocked: _isBlocked,
-    page_hidden: pageHidden,
+    page_hidden: hiddenByTeam,
+    catalog_status: catalogStatus,
     industries,
     industry_custom: industryCustom,
     industry_custom_status: industryCustomStatus,
@@ -59,7 +60,9 @@ const getProfileByUsername = cache(async (username: string, locale: string) => {
   const tCatalog = await getTranslations({ locale, namespace: 'catalog' });
   return {
     ...renderedProfile,
-    pageHidden,
+    // A profile the team did not approve for the catalog (09.12.2026) is hidden like a page the
+    // team hid: owner and staff only.
+    pageHidden: hiddenByTeam || catalogStatus === 'rejected',
     industryLabels: resolveIndustryLabels(
       { industries, industryCustom, industryCustomStatus },
       tCatalog,
@@ -171,7 +174,7 @@ export async function generateMetadata({ params }: PublicProfilePageProps) {
 /**
  * Whether a signed-in viewer may see this person here: a Mindsetter when their own page is
  * reachable for the viewer (the page then redirects there), a Member unless the team hid the page
- * (`page_hidden`) — the owner and staff always.
+ * (`page_hidden`) or rejected it in the catalog review — the owner and staff always.
  */
 async function isVisibleToViewer(
   profile: { id: string; account_type: string; pageHidden: boolean },
