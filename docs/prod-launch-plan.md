@@ -91,7 +91,7 @@
       Preview (URL перевірено за формою, токен — Sensitive, не читався). Перевірити вживу — на
       прев'ю (4-та заявка з однієї пошти має відхилитися).
 - [x] Видалено: `SUPABASE_DB_PASSWORD`, `SUPABASE_ACCESS_TOKEN`, `RESEND_*`, `QUEUE_TRIGGER_SECRET`,
-      `STRIPE_*`, `OPENAI_API_KEY`, `GOOGLE_CALENDAR_*`, `SITE_AUTH_PASSWORD__`; `NOINDEX` немає.
+      `STRIPE_*`, `OPENAI_API_KEY`, `GOOGLE_MEET_*`, `SITE_AUTH_PASSWORD__`; `NOINDEX` немає.
       Лишились невживані `SITE_AUTH_USER__`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
       `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PROJECT_REF` (нешкідливі; service-role краще прибрати).
       `SUPABASE_SECRET_KEY` не позначено Sensitive.
@@ -100,7 +100,7 @@
       реєстрацію та Help & Support (`lib/rate-limit.ts` не ловить помилку Redis); обидві порожні —
       ліміти вимкнені, а на `/join` вимикається перевірка «акаунт уже існує».
 - [ ] Застосунок НЕ читає (можна прибрати): `RESEND_*`, `QUEUE_TRIGGER_SECRET` (живуть у секретах
-      функції Supabase), `STRIPE_*`, `OPENAI_API_KEY`, `GOOGLE_CALENDAR_*`, `SUPABASE_PROJECT_REF`,
+      функції Supabase), `STRIPE_*`, `OPENAI_API_KEY`, `GOOGLE_MEET_*`, `SUPABASE_PROJECT_REF`,
       legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY`, `SITE_AUTH_*__`.
       `NOINDEX` на проді — не `true`; `SITE_AUTH_PASSWORD` — відсутній.
 - [ ] Прибрати змінні, які застосунку не потрібні й лише ризикують: `SUPABASE_DB_PASSWORD`,
@@ -108,6 +108,8 @@
 - [ ] Регіон функцій Vercel = `iad1` (Вашингтон), а база Supabase — `eu-west-1` (Ірландія): кожен
       запит до бази перетинає Атлантику. Поставити `dub1` (Dublin) у Settings → Functions → Function
       Regions (діє з наступного деплою); Upstash для проду — теж `eu-west-1`.
+- [ ] `TEAM_INBOX_EMAIL=info@mindsetis.com` — листи команді (запит з каталогу, заявка амбасадора,
+      скарга на сесію, профіль чекає модерації). Без змінної ці листи не йдуть.
 - [ ] Необов'язкові: `SUPPORT_EMAIL`, `MINDSETTER_AUTO_PUBLISH`; `NEXT_PUBLIC_EXAMPLE_PROFILE_URL` —
       коли на проді з'явиться сторінка клієнтки.
 

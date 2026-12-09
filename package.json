@@ -21,6 +21,7 @@
     "db:seed:geo": "node scripts/seed-geo.mjs",
     "db:diff": "supabase db diff --linked",
     "db:types": "supabase gen types typescript --linked > lib/supabase/types.gen.ts",
+    "google:connect": "node scripts/google-meet-connect.mjs",
     "prepare": "husky"
   },
   "dependencies": {

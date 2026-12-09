@@ -52,10 +52,15 @@ declare namespace NodeJS {
     // OpenAI (stage 1.8)
     readonly OPENAI_API_KEY?: string;
 
-    // Google Calendar / Meet — server-side API only (stage 1.4).
+    // Google Meet — automatic Meet links, server-side only (docs/google-meet.md).
+    // OAuth client of the environment's Google Cloud project + the refresh token of the platform
+    // Google account (`npm run google:connect`). All three set = the feature is on.
     // Google *login* is Supabase-managed and intentionally absent here.
-    readonly GOOGLE_CALENDAR_CLIENT_EMAIL?: string;
-    readonly GOOGLE_CALENDAR_PRIVATE_KEY?: string;
+    /** Team inbox for site notices (`lib/config/team-inbox.ts`); unset = no team emails. */
+    readonly TEAM_INBOX_EMAIL?: string;
+    readonly GOOGLE_MEET_CLIENT_ID?: string;
+    readonly GOOGLE_MEET_CLIENT_SECRET?: string;
+    readonly GOOGLE_MEET_REFRESH_TOKEN?: string;
 
     // Upstash Redis (deferred)
     readonly UPSTASH_REDIS_REST_URL?: string;

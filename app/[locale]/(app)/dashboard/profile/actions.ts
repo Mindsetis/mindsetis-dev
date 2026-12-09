@@ -16,6 +16,7 @@
  */
 import { createAction } from '@/lib/api';
 import { ActionError } from '@/lib/api/errors';
+import { notifyTeamProfileWaiting } from '@/lib/moderation/server';
 import { resolveAvatarFraming, withAvatarCacheBuster } from '@/lib/profile/avatar-persist';
 import {
   profileSubjectFields,
@@ -187,6 +188,10 @@ export const saveHeroSection = createAction(heroWithCropSchema, async (input) =>
     }
     throw new ActionError('internal_error', 'Could not save your profile. Please try again.');
   }
+
+  // A photo added here can be what makes a waiting profile ready for the catalog review — tell the
+  // team then (once per person; a no-op for approved / rejected / not-yet-ready profiles).
+  await notifyTeamProfileWaiting(subject.userId);
 
   return { username: input.username };
 });

@@ -10,7 +10,9 @@ import { UserStatusBadges } from '@/components/admin/UserStatusBadges';
 import { AccountAvatar } from '@/components/layout/AccountAvatar';
 import { resolveLanguageText, resolveLocationText } from '@/components/profile/MemberProfileView';
 import { Link } from '@/i18n/navigation';
+import { getViewerRole } from '@/lib/admin/access';
 import { adminDisplayName, formatAdminDate } from '@/lib/admin/format';
+import { staffCan } from '@/lib/admin/permissions';
 import { getAdminUser, listAuditEntries } from '@/lib/admin/queries';
 import { getCurrentUser } from '@/lib/auth/guards';
 import { getIndustryLabelMap } from '@/lib/constants/catalog-labels';
@@ -26,16 +28,30 @@ export default async function AdminUserPage({ params }: AdminUserPageProps) {
   setRequestLocale(locale);
   if (!z.string().uuid().safeParse(id).success) notFound();
 
-  const [user, history, me] = await Promise.all([
+  const [user, history, me, viewerRole] = await Promise.all([
     getAdminUser(id),
     listAuditEntries({ targetUserId: id, limit: 50 }),
     getCurrentUser(),
+    getViewerRole(),
   ]);
   if (!user) notFound();
+  // What this viewer's team role may do (matrix: lib/admin/permissions.ts). The history needs
+  // `audit.view` (admin, manager); the edit button `users.manage`. Another team member's profile
+  // is the Admin's alone (`team.manage`, 09.12.2026) — the database refuses the rest anyway, so the
+  // buttons don't show.
+  const othersTeamMember = Boolean(user.staff_role) && me?.id !== user.id;
+  const teamGate = !othersTeamMember || staffCan(viewerRole, 'team.manage');
+  const can = {
+    manage: teamGate && staffCan(viewerRole, 'users.manage'),
+    moderate: teamGate && staffCan(viewerRole, 'users.moderate'),
+    team: staffCan(viewerRole, 'team.manage'),
+  };
+  const canSeeHistory = staffCan(viewerRole, 'audit.view');
 
   const t = await getTranslations('admin.user');
   const tUsers = await getTranslations('admin.users');
   const tAdmin = await getTranslations('admin');
+  const tActions = await getTranslations('admin.user.actions');
   const tCatalog = await getTranslations('catalog');
   const industryLabels = getIndustryLabelMap(tCatalog);
 
@@ -73,7 +89,15 @@ export default async function AdminUserPage({ params }: AdminUserPageProps) {
           : t('noPage'),
     },
     { label: t('fields.account'), value: tUsers(user.is_blocked ? 'blocked.yes' : 'blocked.no') },
-    { label: t('fields.staffRole'), value: user.staff_role ? tUsers('badges.admin') : null },
+    {
+      label: t('fields.staffRole'),
+      value:
+        user.staff_role === 'admin' ||
+        user.staff_role === 'manager' ||
+        user.staff_role === 'moderator'
+          ? tUsers(`badges.${user.staff_role}`)
+          : null,
+    },
     { label: t('fields.joined'), value: formatAdminDate(user.created_at, locale) },
     {
       label: t('fields.lastSignIn'),
@@ -165,13 +189,15 @@ export default async function AdminUserPage({ params }: AdminUserPageProps) {
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
-            <Link
-              href={`/admin/users/${user.id}/edit`}
-              className="inline-flex h-10 w-fit items-center gap-2 rounded-lg bg-[image:var(--gradient-primary)] px-4 text-sm font-bold text-black transition-opacity hover:opacity-90"
-            >
-              <PencilLine className="size-4" aria-hidden="true" />
-              {t('editProfile')}
-            </Link>
+            {can.manage ? (
+              <Link
+                href={`/admin/users/${user.id}/edit`}
+                className="inline-flex h-10 w-fit items-center gap-2 rounded-lg bg-[image:var(--gradient-primary)] px-4 text-sm font-bold text-black transition-opacity hover:opacity-90"
+              >
+                <PencilLine className="size-4" aria-hidden="true" />
+                {t('editProfile')}
+              </Link>
+            ) : null}
             {publicHref ? (
               <Link
                 href={publicHref}
@@ -206,28 +232,52 @@ export default async function AdminUserPage({ params }: AdminUserPageProps) {
           verified={user.verification_status === 'verified'}
           published={user.is_public}
           blocked={user.is_blocked}
-          isAdmin={user.staff_role === 'admin'}
+          teamRole={
+            user.staff_role === 'admin' ||
+            user.staff_role === 'manager' ||
+            user.staff_role === 'moderator'
+              ? user.staff_role
+              : null
+          }
           industryCustom={user.industry_custom}
           industryCustomStatus={user.industry_custom_status}
+          catalog={{
+            status: user.catalog_status as 'pending' | 'approved' | 'rejected',
+            ready: user.catalog_ready,
+            reviewedLabel: user.catalogReviewedAt
+              ? user.catalogReviewedBy
+                ? tActions('catalogReviewed', {
+                    date: formatAdminDate(user.catalogReviewedAt, locale) ?? '',
+                    name: user.catalogReviewedBy,
+                  })
+                : tActions('catalogReviewedNoName', {
+                    date: formatAdminDate(user.catalogReviewedAt, locale) ?? '',
+                  })
+              : null,
+            note: user.catalogReviewNote,
+          }}
+          can={can}
         />
       </div>
 
-      <section className="flex flex-col gap-4">
-        <AdminPanelHeading
-          icon={<History />}
-          tone="muted"
-          title={
-            <span className="flex items-center gap-2">
-              {t('history')}
-              <span className="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-xs font-medium text-foreground">
-                {history.length}
+      {canSeeHistory ? (
+        <section className="flex flex-col gap-4">
+          <AdminPanelHeading
+            icon={<History />}
+            tone="muted"
+            title={
+              <span className="flex items-center gap-2">
+                {t('history')}
+                <span className="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-xs font-medium text-foreground">
+                  {history.length}
+                </span>
               </span>
-            </span>
-          }
-        />
-        <AuditList entries={history} locale={locale} showTarget={false} />
-        <p className="text-tiny text-muted-foreground">{tAdmin('timezoneNote')}</p>
-      </section>
+            }
+          />
+          <AuditList entries={history} locale={locale} showTarget={false} />
+          <p className="text-tiny text-muted-foreground">{tAdmin('timezoneNote')}</p>
+        </section>
+      ) : null}
     </div>
   );
 }

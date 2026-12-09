@@ -15,6 +15,7 @@ import 'server-only';
 
 import type { User } from '@supabase/supabase-js';
 
+import { staffCan, type StaffPermission } from '@/lib/admin/permissions';
 import { ActionError } from '@/lib/api/errors';
 import { createClient } from '@/lib/supabase/server';
 import type { StaffRole } from '@/lib/validation/roles';
@@ -77,7 +78,7 @@ export async function getSessionContext(): Promise<SessionContext | null> {
 }
 
 /**
- * The caller's staff role (`admin` | `moderator`), or `null` when they aren't staff.
+ * The caller's staff role (`admin` | `manager` | `moderator`), or `null` when they aren't staff.
  * RLS (`staff_roles_read_own_or_staff`) lets a user read their OWN row via the anon/server
  * client, so this is safe to call without the service-role client.
  */
@@ -187,19 +188,31 @@ export async function requireMindsetter(): Promise<SessionContext & { profile: P
 }
 
 /**
- * Require a staff member (`staff_roles` row). Pass `minRole: 'admin'` to require the
- * `admin` role specifically (moderator < admin); omit it to allow either staff role.
+ * Require a team member (`staff_roles` row) of any role. What they may do is decided per action
+ * by `requireStaffPermission` (09.12.2026) — use that one; this is its first half.
  */
-export async function requireStaff(
-  minRole?: StaffRole,
-): Promise<SessionContext & { profile: ProfileContext; staffRole: StaffRole }> {
+export async function requireStaff(): Promise<
+  SessionContext & { profile: ProfileContext; staffRole: StaffRole }
+> {
   const ctx = await requireSessionContext();
   const staffRole = await getStaffRole(ctx.user.id);
   if (!staffRole) {
     throw new ActionError('forbidden', 'This action requires staff access.');
   }
-  if (minRole === 'admin' && staffRole !== 'admin') {
-    throw new ActionError('forbidden', 'This action requires admin access.');
-  }
   return { ...ctx, staffRole };
+}
+
+/**
+ * Require a team member whose role has `permission` (`lib/admin/permissions.ts`, 09.12.2026).
+ * The database checks the same permission again (`staff_can`), so this is the early, friendly
+ * refusal — never the only one.
+ */
+export async function requireStaffPermission(
+  permission: StaffPermission,
+): Promise<SessionContext & { profile: ProfileContext; staffRole: StaffRole }> {
+  const ctx = await requireStaff();
+  if (!staffCan(ctx.staffRole, permission)) {
+    throw new ActionError('forbidden', 'Your team role can’t do this.');
+  }
+  return ctx;
 }

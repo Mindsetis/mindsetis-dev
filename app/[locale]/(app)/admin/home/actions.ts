@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { AdminUserRow } from '@/lib/admin/queries';
 import { createAction } from '@/lib/api';
 import { ActionError } from '@/lib/api/errors';
-import { requireStaff } from '@/lib/auth/guards';
+import { requireStaffPermission } from '@/lib/auth/guards';
 import {
   AMBASSADOR_COUNTRIES,
   AMBASSADOR_REGIONS,
@@ -29,8 +29,8 @@ import { createClient } from '@/lib/supabase/server';
 import { isSupportedVideoUrl } from '@/lib/video-embed';
 
 /**
- * Admin → Home page (14.11.2026). Every action re-checks the admin role; the table's RLS lets
- * only admins write and the database logs each change (`home.edit`). Writes go through the
+ * Admin → Home page (14.11.2026). Every action re-checks `site.edit` (admin, manager); RLS lets
+ * only those roles write and the database logs each change (`home.edit`). Writes go through the
  * admin's own session — no service role. After a save the cached home content is revalidated,
  * so the site shows the edit on the next request.
  */
@@ -140,7 +140,7 @@ async function revalidateHome() {
 }
 
 export const saveHomeBlock = createAction(saveHomeBlockSchema, async (input) => {
-  await requireStaff('admin');
+  await requireStaffPermission('site.edit');
   const errors: FieldErrors = {};
   const content: HomeBlockContent = {};
 
@@ -274,7 +274,7 @@ const saveSiteLinksSchema = z.object(
 );
 
 export const saveSiteLinks = createAction(saveSiteLinksSchema, async (input) => {
-  await requireStaff('admin');
+  await requireStaffPermission('site.edit');
   const errors: FieldErrors = {};
   const links: SiteLinks = {};
   for (const key of SOCIAL_LINK_KEYS) {
@@ -314,7 +314,7 @@ export type MindsetterOption = {
 export const searchMindsetters = createAction(
   z.object({ q: z.string().trim().min(1).max(120) }),
   async ({ q }): Promise<MindsetterOption[]> => {
-    await requireStaff('admin');
+    await requireStaffPermission('site.edit');
     const supabase = await createClient();
     const { data, error } = await supabase.rpc('staff_list_users', {
       p_search: q,

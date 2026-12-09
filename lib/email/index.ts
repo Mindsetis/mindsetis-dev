@@ -11,7 +11,7 @@ import 'server-only';
 export type { EmailTemplateDefinition } from './registry';
 export { emailTemplateRegistry } from './registry';
 export type { EnqueueEmailInput, EnqueueEmailResult } from './send';
-export { enqueueEmail, previewEmail } from './send';
+export { cancelQueuedEmails, enqueueEmail, previewEmail } from './send';
 export type {
   EmailLocale,
   EmailTemplateKey,

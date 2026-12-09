@@ -1249,7 +1249,9 @@
     "reviews": {
       "eyebrow": "REVIEWS",
       "heading": "What founders say after a session",
+      "empty": "No reviews yet. Yours could be the first.",
       "leaveReview": "Leave a review",
+      "ratingLabel": "Rated {rating} out of 5",
       "readLess": "Read less",
       "readMore": "Read more",
       "verifiedMember": "Verified Member"
@@ -1300,6 +1302,107 @@
       "guestRegister": "One important step: Ambassadors must have a Mindsetis account. Please sign up with this same email address so we can match your account to your application — without an account we can’t move your application forward.",
       "guestCta": "Create your account"
     },
+    "profileReview": {
+      "greeting": "Hi {name},",
+      "greetingGeneric": "Hi there,",
+      "approved": {
+        "subject": "Your profile is now in Explore Mindsetis",
+        "heading": "You’re in the catalog",
+        "body": "Our team has reviewed your profile, and it now appears in Explore Mindsetis, so other members can find you.",
+        "cta": "Open your profile"
+      },
+      "rejected": {
+        "subject": "About your Mindsetis profile",
+        "heading": "We couldn’t approve your profile yet",
+        "body": "Thank you for joining Mindsetis. Our team reviewed your profile and couldn’t add it to the catalog for now, so your public page is hidden.",
+        "note": "A note from the team: “{note}”",
+        "help": "If you’d like to update your profile or ask us about it, write to us through Help & Support in your account.",
+        "cta": "Edit your profile"
+      }
+    },
+    "sessionNotice": {
+      "greeting": "Hi {name},",
+      "greetingGeneric": "Hi there,",
+      "when": "When: {when} · {minutes} min · Free",
+      "topic": "Topic: {topic}",
+      "message": "Their request: “{message}”",
+      "meeting": "Meeting link: {url}",
+      "request": {
+        "subject": "New session request from {name}",
+        "heading": "{name} would like a free 1:1 session with you",
+        "body": "Have a look at the request and accept or decline it. If you don’t answer in time, the request expires on its own.",
+        "cta": "Review the request"
+      },
+      "accepted": {
+        "subject": "{name} accepted your session request",
+        "heading": "Your session with {name} is confirmed",
+        "body": "Great news — {name} accepted your request. Join with the meeting link below at the time of the session.",
+        "cta": "Open my bookings"
+      },
+      "declined": {
+        "subject": "{name} couldn’t take your session request",
+        "heading": "{name} declined your request",
+        "body": "{name} can’t take this session. You’re welcome to pick another time or another Mindsetter.",
+        "cta": "Find another time"
+      },
+      "cancelled": {
+        "subject": "Your session with {name} was cancelled",
+        "heading": "{name} cancelled the session",
+        "body": "The session below won’t take place. The time is free again.",
+        "cta": "Open my bookings"
+      },
+      "reminder_24h": {
+        "subject": "Tomorrow: your session with {name}",
+        "heading": "Your session with {name} is tomorrow",
+        "body": "A friendly reminder about your free 1:1 session.",
+        "cta": "Open my bookings"
+      },
+      "reminder_1h": {
+        "subject": "In 1 hour: your session with {name}",
+        "heading": "Your session with {name} starts in an hour",
+        "body": "Get ready — your free 1:1 session starts soon. Join with the meeting link below.",
+        "cta": "Open my bookings"
+      },
+      "newWhen": "Suggested time: {when}",
+      "time_proposed": {
+        "subject": "{name} suggested another time for your session",
+        "heading": "{name} suggested another time",
+        "body": "{name} can’t make the current time and suggested a new one. Accept it or decline it — until you answer, nothing changes.",
+        "cta": "Review the new time"
+      },
+      "time_accepted": {
+        "subject": "{name} accepted the new time",
+        "heading": "Your session with {name} has a new time",
+        "body": "{name} accepted the time you suggested. Here is the session as it stands now.",
+        "cta": "Open my bookings"
+      },
+      "time_declined": {
+        "subject": "{name} couldn’t make the time you suggested",
+        "heading": "{name} declined the new time",
+        "body": "{name} couldn’t make the time you suggested. You’ll find the details in your bookings.",
+        "cta": "Open my bookings"
+      },
+      "follow_up": {
+        "subject": "How was your session with {name}?",
+        "heading": "How did your session with {name} go?",
+        "body": "Let us know the session took place. If you booked it, a short review helps other founders pick the right person. Something went wrong? You can report it from your bookings.",
+        "cta": "Open my bookings"
+      },
+      "review_received": {
+        "subject": "{name} left you a review",
+        "heading": "New review from {name}",
+        "body": "{name} rated your session {rating} out of 5. The review is now on your public profile.",
+        "note": "Their review: “{note}”",
+        "cta": "View my profile"
+      },
+      "cancelled_by_admin": {
+        "subject": "Your session with {name} was cancelled",
+        "heading": "The Mindsetis team cancelled your session with {name}",
+        "body": "The session below won’t take place. The time is free again.",
+        "note": "Reason: {note}",
+        "cta": "Open my bookings"
+      }
+    },
     "footer": {
       "brand": "Mindsetis Community",
       "help": "Need help? Write to"
@@ -1348,7 +1451,7 @@
           "title": "Smart search is on the way"
         },
         "bookSession": {
-          "body": "You'll be able to pick a slot in this Mindsetter's calendar and book a 1:1 conversation — free or paid, their choice. The meeting link is created for you automatically.",
+          "body": "You'll be able to pick a slot in this Mindsetter's calendar and book a 1:1 conversation — free or paid, their choice. You'll get the meeting link by email once they accept.",
           "title": "Booking is on the way"
         },
         "bookings": {
@@ -1412,6 +1515,8 @@
     },
     "nav": {
       "ariaLabel": "Cabinet",
+      "bookingsBadge": "{count, plural, one {# open request} other {# open requests}}",
+      "notificationsBadge": "{count, plural, one {# unread notification} other {# unread notifications}}",
       "groups": {
         "account": "Account",
         "cabinet": "Cabinet",
@@ -1422,6 +1527,7 @@
         "earnings": "Earnings",
         "helpSupport": "Help & Support",
         "manageProfile": "Manage profile",
+        "notifications": "Notifications",
         "overview": "Overview",
         "sessionsSetup": "Sessions setup",
         "settings": "Settings",
@@ -1588,6 +1694,18 @@
           "sun": "Sunday"
         }
       },
+      "meetingLink": {
+        "title": "Meeting link",
+        "description": "Your Google Meet, Zoom or Teams link. We copy it into every session you accept, and you can change it while accepting. Automatic Google Meet links are coming later.",
+        "descriptionAuto": "Sessions get a Google Meet link automatically. Save your own Google Meet, Zoom or Teams link here to pick it instead when accepting a request — it's also used if the automatic link can't be created.",
+        "label": "Default meeting link",
+        "placeholder": "https://meet.google.com/…",
+        "save": "Save link",
+        "saved": "Meeting link saved.",
+        "removed": "Meeting link removed.",
+        "error": "We couldn't save the link. Please try again.",
+        "rateLimited": "Too many attempts. Please wait a few minutes and try again."
+      },
       "cancellation": {
         "title": "Cancellation policy",
         "description": "Set by Mindsetis, the same for everyone · members see it before they confirm",
@@ -1634,6 +1752,496 @@
       "cta": "Upgrade Now",
       "inProgressBody": "You’ve started upgrading to Mindsetter. Complete all sections of your profile to create events and host 1:1 consultation sessions.",
       "inProgressCta": "Continue Registration"
+    },
+    "catalogReview": {
+      "pendingTitle": "Your profile is waiting for review",
+      "pendingBody": "The Mindsetis team looks at every new profile before it appears in Explore Mindsetis. We’ll let you know as soon as it’s there. Your page already works by direct link.",
+      "rejectedTitle": "Your profile wasn’t approved for the catalog",
+      "rejectedBody": "For now your profile isn’t shown in Explore Mindsetis and your public page is hidden. Update your profile, and write to us through Help & Support if you have questions.",
+      "rejectedNote": "Note from the team: “{note}”",
+      "rejectedCta": "Edit your profile"
+    }
+  },
+  "bookings": {
+    "title": "Bookings",
+    "subtitle": "All times are shown in your time zone",
+    "tabsLabel": "Bookings sections",
+    "linkGone": "This request is no longer open or this booking has changed.",
+    "tabs": {
+      "requests": "Requests",
+      "withMe": "Sessions with me",
+      "mine": "My bookings"
+    },
+    "sections": {
+      "requests": "Session requests",
+      "waiting": "Waiting for confirmation",
+      "upcoming": "Upcoming",
+      "past": "Past"
+    },
+    "status": {
+      "requested": "Pending",
+      "scheduled": "Confirmed",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "declined": "Declined",
+      "expired": "Expired",
+      "disputed": "Under review"
+    },
+    "free": "Free",
+    "minutes": "{minutes} min",
+    "noTopic": "1:1 session",
+    "theirTime": "Their time {time} {zone}",
+    "actions": {
+      "accept": "Accept",
+      "decline": "Decline",
+      "join": "Join",
+      "cancel": "Cancel",
+      "cancelRequest": "Cancel request",
+      "details": "Details",
+      "hideDetails": "Hide details",
+      "detailsLabel": "Details of the session with {name}",
+      "acceptLabel": "Accept the request from {name}",
+      "declineLabel": "Decline the request from {name}",
+      "joinLabel": "Join the session with {name} (opens in a new tab)",
+      "cancelLabel": "Cancel the session with {name}",
+      "cancelRequestLabel": "Cancel your request to {name}",
+      "viewProfile": "Open the profile of {name}",
+      "change": "Change",
+      "changeLabel": "Change the time of the session with {name}",
+      "suggest": "Suggest another time",
+      "suggestLabel": "Suggest another time for the request from {name}",
+      "review": "Leave a review",
+      "reviewLabel": "Leave a review for {name}"
+    },
+    "details": {
+      "yourTime": "Your time ({zone})",
+      "personTime": "{name}'s time ({zone})",
+      "topic": "Topic",
+      "request": "What {name} wants to work through",
+      "yourRequest": "What you want to work through",
+      "noMessage": "No message was added.",
+      "respondBy": "Please answer by {date}. After that the request expires.",
+      "waitingUntil": "{name} has until {date} to answer. After that the request expires.",
+      "meetingLink": "Meeting link",
+      "cancelledByMe": "You cancelled this session.",
+      "cancelledByOther": "{name} cancelled this session.",
+      "declined": "{name} couldn't take this session. You can book another time.",
+      "declinedByMe": "You declined this request.",
+      "expired": "This request wasn't answered in time.",
+      "reason": "Reason: {reason}",
+      "inDays": "In {count, plural, one {# day} other {# days}}",
+      "inHours": "In {count, plural, one {# hour} other {# hours}}",
+      "soon": "Starting soon"
+    },
+    "empty": {
+      "requests": {
+        "title": "No requests right now",
+        "body": "When a Member asks to book a session with you, the request will appear here."
+      },
+      "withMe": {
+        "title": "No sessions yet",
+        "body": "Accepted sessions with you will appear here."
+      },
+      "mine": {
+        "title": "You have not booked anyone yet",
+        "body": "Find a Mindsetter whose experience matches what you are working on, and book a 1:1 session."
+      }
+    },
+    "accept": {
+      "title": "Accept this request",
+      "description": "{name} · {when}",
+      "linkLabel": "Meeting link",
+      "linkPlaceholder": "https://meet.google.com/…",
+      "linkHint": "Paste your Google Meet, Zoom or Teams link. Both of you get it by email. Automatic Google Meet links are coming later.",
+      "linkHintOwn": "Paste your Google Meet, Zoom or Teams link. Both of you get it by email.",
+      "saveAsDefault": "Save as my default link",
+      "autoMeet": "We'll create a Google Meet link for this session and send it to you both.",
+      "useOwnLink": "Use my own link instead",
+      "useAutoMeet": "Create a Google Meet link instead",
+      "submit": "Accept request",
+      "back": "Back"
+    },
+    "decline": {
+      "title": "Decline this request?",
+      "description": "{name} will be notified that you can't take this session.",
+      "reasonLabel": "Reason (optional)",
+      "reasonPlaceholder": "A short note for {name}",
+      "submit": "Decline request",
+      "back": "Keep request"
+    },
+    "cancel": {
+      "title": "Cancel your session?",
+      "requestTitle": "Cancel your request?",
+      "summary": "{name} · {when}",
+      "body": "This session is free, so you can cancel any time before it starts. {name} will be notified right away.",
+      "requestBody": "The request will be withdrawn and the time will be free again. {name} will be notified.",
+      "reasonLabel": "Reason (optional)",
+      "reasonPlaceholder": "A short note for {name}",
+      "submit": "Cancel session",
+      "requestSubmit": "Cancel request",
+      "back": "Keep session",
+      "requestBack": "Keep request"
+    },
+    "tooEarly": {
+      "title": "Not yet — the room opens 10 minutes before",
+      "when": "{when}, your time",
+      "body": "Come back 10 minutes before the start. The Join button will then open the meeting link in a new tab.",
+      "gotIt": "Got it"
+    },
+    "change": {
+      "title": "Change the time",
+      "suggestTitle": "Suggest another time",
+      "description": "{name} · {summary}",
+      "currently": "Currently booked",
+      "requestedTime": "Requested time",
+      "moveTo": "Move to",
+      "suggestTo": "Suggest",
+      "newDate": "New date",
+      "newTime": "New time",
+      "chooseTime": "Choose a time",
+      "zoneHint": "Times are shown in your time zone ({zone}, {offset}).",
+      "noSlots": "There are no free times in the next {days} days. Check back later.",
+      "noteAvailability": "Only times inside the weekly availability are offered.",
+      "noteTheirTime": "{name} will see {time} ({zone}).",
+      "noteConfirm": "{name} has to confirm the new time before anything changes. Until then the session stays as it is.",
+      "notLooking": "Not looking for another time?",
+      "cancelInstead": "Cancel the session",
+      "declineInstead": "Decline the request",
+      "keep": "Keep as is",
+      "back": "Back",
+      "send": "Send new time",
+      "sendSuggestion": "Send suggestion",
+      "loading": "Loading the free times…",
+      "retry": "Try again"
+    },
+    "proposal": {
+      "byMe": "You suggested {when}. Waiting for {name}.",
+      "withdraw": "Withdraw",
+      "withdrawLabel": "Withdraw your suggested time for {name}",
+      "fromOther": "{name} suggested another time",
+      "now": "Now: {when}",
+      "expires": "Please answer by {date}. After that the suggestion lapses and the time stays as it is.",
+      "newTime": "New time",
+      "accept": "Accept new time",
+      "acceptLabel": "Accept the new time suggested by {name}",
+      "decline": "Decline",
+      "declineLabel": "Decline the new time suggested by {name}",
+      "acceptTitle": "Accept the new time?",
+      "acceptBody": "The session moves to the new time. {name} will be told and your reminders are updated.",
+      "acceptBodyRequest": "The request becomes a confirmed session with {name} at the new time, and you both get the meeting link.",
+      "declineTitle": "Decline the new time?",
+      "declineBody": "The session stays at its current time. {name} will be told.",
+      "declineBodyRequest": "{name} can't take the time you asked for, so declining closes your request. You can book another time afterwards.",
+      "declineSubmit": "Decline new time",
+      "declineRequest": "Decline and close request",
+      "back": "Back"
+    },
+    "after": {
+      "summary": "{topic} ({minutes} min, {date})",
+      "question": "Did this session take place?",
+      "hint": "Confirm it if everything went as planned, or tell us what went wrong.",
+      "otherConfirmed": "{name} has already confirmed it.",
+      "yes": "Yes, it happened",
+      "report": "Report a problem",
+      "confirmedBoth": "Confirmed by both",
+      "confirmedByMe": "You confirmed",
+      "confirmedByOther": "{name} confirmed",
+      "reportOpen": "Report sent. We're looking into it.",
+      "reportTookPlace": "Resolved: the team decided the session took place.",
+      "reportDidNotTakePlace": "Resolved: the team decided the session did not take place.",
+      "reportResolved": "Your report has been resolved.",
+      "underReview": "This session is under review by the Mindsetis team.",
+      "reviewYours": "Your review",
+      "reviewReceived": "Review from {name}"
+    },
+    "review": {
+      "title": "How was your session with {name}?",
+      "rating": "Your rating",
+      "starsLabel": "{count, plural, one {# star} other {# stars}}",
+      "ratingOutOf": "{rating} out of 5 stars",
+      "bodyLabel": "Anything to add? (optional)",
+      "bodyPlaceholder": "What was useful? Your words help other founders pick the right person.",
+      "note": "Reviews appear on the Mindsetter’s public profile under your name.",
+      "notNow": "Not now",
+      "submit": "Submit review"
+    },
+    "report": {
+      "title": "What went wrong with your session?",
+      "what": "What happened?",
+      "reasons": {
+        "did_not_take_place": "The session did not take place",
+        "no_show": "{name} did not show up",
+        "technical": "Technical problem",
+        "other": "Something else"
+      },
+      "reasonRequired": "Choose what happened.",
+      "detailsLabel": "Tell us what happened",
+      "detailsPlaceholder": "Describe what happened so we can help…",
+      "note": "We'll look into it, usually within 2 business days.",
+      "back": "Back",
+      "submit": "Send report"
+    },
+    "toast": {
+      "accepted": "Request accepted. Both of you will get the details by email.",
+      "declined": "Request declined.",
+      "cancelled": "Cancelled.",
+      "proposed": "Your new time was sent to {name}.",
+      "withdrawn": "Suggestion withdrawn.",
+      "timeAccepted": "New time accepted. The session has moved.",
+      "timeDeclined": "New time declined.",
+      "requestClosed": "Request closed.",
+      "confirmed": "Thanks. We noted that the session took place.",
+      "reported": "Report sent.",
+      "reviewed": "Thanks for your review!"
+    },
+    "errors": {
+      "conflict": "This has already changed (answered, expired or cancelled). The list has been refreshed.",
+      "forbidden": "You can't do this.",
+      "notFound": "We couldn't find this session.",
+      "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "notifications": {
+    "actions": {
+      "accept": "Accept",
+      "decline": "Decline",
+      "joinCall": "Join call"
+    },
+    "bell": {
+      "label": "Notifications",
+      "labelUnread": "Notifications, {count, plural, one {# unread} other {# unread}}"
+    },
+    "detail": {
+      "at": "{day} at {time}",
+      "minutes": "{count} min",
+      "rating": "Rating {rating} out of 5",
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "teamNote": "Note from the team: “{note}”"
+    },
+    "dropdown": {
+      "empty": {
+        "body": "Session requests and updates will show up here.",
+        "title": "You're all caught up"
+      },
+      "error": "Could not load notifications. Try again.",
+      "loading": "Loading notifications",
+      "seeAll": "See all notifications",
+      "title": "Notifications"
+    },
+    "item": {
+      "unread": "Unread"
+    },
+    "page": {
+      "empty": {
+        "all": {
+          "body": "Session requests, confirmations and reminders will show up here.",
+          "title": "No notifications yet"
+        },
+        "requests": {
+          "body": "New session requests and proposed times will show up here.",
+          "title": "No session requests"
+        },
+        "unread": {
+          "body": "Everything has been read.",
+          "title": "You're all caught up"
+        }
+      },
+      "error": "Could not load notifications. Try again.",
+      "groups": {
+        "earlier": "Earlier",
+        "today": "Today",
+        "yesterday": "Yesterday"
+      },
+      "loadMore": "Load more",
+      "markAllRead": "Mark all as read",
+      "subtitle": "Session requests, confirmations and reminders in one place.",
+      "tabs": {
+        "all": "All",
+        "requests": "Session requests",
+        "unread": "Unread"
+      },
+      "tabsLabel": "Filter notifications",
+      "title": "Notifications"
+    },
+    "reasons": {
+      "did_not_take_place": "The session did not take place",
+      "no_show": "No-show",
+      "other": "Something else",
+      "technical": "Technical problem"
+    },
+    "relative": {
+      "justNow": "Just now"
+    },
+    "someone": "Someone",
+    "types": {
+      "profile_verified": {
+        "label": "Verification",
+        "text": "Your profile is verified"
+      },
+      "profile_approved": {
+        "label": "Catalog",
+        "text": "Your profile is now in Explore Mindsetis"
+      },
+      "profile_rejected": {
+        "label": "Catalog",
+        "text": "Your profile wasn’t approved for the catalog"
+      },
+      "report_received": {
+        "label": "New report",
+        "text": "{name} reported a session"
+      },
+      "report_resolved": {
+        "label": "Report reviewed",
+        "text": "{outcome, select, took_place {Your report was reviewed: the session took place} did_not_take_place {Your report was reviewed: the session did not take place} other {Your report was reviewed}}"
+      },
+      "review_received": {
+        "label": "New review",
+        "text": "{name} left you a review"
+      },
+      "session_accepted": {
+        "label": "Confirmed",
+        "text": "{name} confirmed your session"
+      },
+      "session_cancelled": {
+        "label": "Cancelled",
+        "text": "{by, select, team {Mindsetis cancelled your session} other {{name} cancelled the session}}"
+      },
+      "session_declined": {
+        "label": "Declined",
+        "text": "{name} declined your request"
+      },
+      "session_expired": {
+        "label": "Expired",
+        "text": "{as, select, mindsetter {The request from {name} expired} other {{name} did not answer your request in time}}"
+      },
+      "session_follow_up": {
+        "label": "How did it go?",
+        "text": "How was your session with {name}?",
+        "detail": "Confirm it took place or leave a review"
+      },
+      "session_request": {
+        "label": "Session request",
+        "text": "{name} wants to book you"
+      },
+      "session_starts_soon": {
+        "label": "Starts soon",
+        "text": "Session with {name} starts {when}",
+        "textStarted": "Session with {name} has started",
+        "textUnknown": "Session with {name} starts soon"
+      },
+      "time_accepted": {
+        "label": "Time confirmed",
+        "text": "{name} accepted the new time"
+      },
+      "time_declined": {
+        "label": "Time declined",
+        "text": "{name} declined the new time"
+      },
+      "time_expired": {
+        "label": "Time expired",
+        "text": "The proposed time with {name} expired"
+      },
+      "time_proposed": {
+        "label": "New time proposed",
+        "text": "{name} proposed a new time"
+      }
+    },
+    "state": {
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "expired": "Expired",
+      "cancelled": "Cancelled",
+      "withdrawn": "Withdrawn",
+      "answered": "Answered"
+    }
+  },
+  "booking": {
+    "metaTitle": "Book a session",
+    "stepCounter": "{current} / {total}",
+    "stepLabel": "Step {current} of {total}",
+    "backToProfile": "Back to profile",
+    "back": "Back",
+    "backToCatalog": "Back to catalog",
+    "freeSession": "Free 1:1 session",
+    "loading": "Loading your time zone…",
+    "step1": {
+      "title": "Choose date and time",
+      "duration": "Duration",
+      "minutes": "{count} min",
+      "timeZone": "Time zone",
+      "timeZoneHint": "{name} is in {city} ({offset}). All times below are shown in your timezone.",
+      "date": "Date",
+      "openCalendar": "Open full calendar",
+      "closeCalendar": "Hide calendar",
+      "dimmedHint": "Dimmed days have no free slots.",
+      "previousDays": "Show earlier days",
+      "nextDays": "Show later days",
+      "availableTimes": "Available times · {date}",
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening",
+      "noSlotsMorning": "No available slots for the morning.",
+      "noSlotsAfternoon": "No available slots for the afternoon.",
+      "noSlotsEvening": "No available slots for the evening.",
+      "noSlotsAtAll": "There are no free times in the next {days} days for this duration. Try another duration or check back later.",
+      "continue": "Continue",
+      "pickATime": "Pick a time to continue."
+    },
+    "calendar": {
+      "label": "Choose a date",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "withSlots": "Days with free slots",
+      "summary": "{date} · times in {offset}",
+      "done": "Done"
+    },
+    "step2": {
+      "title": "What’s it about?",
+      "topic": "Topic",
+      "topicRequired": "Choose a topic.",
+      "request": "Your request",
+      "requestPlaceholder": "Prepping a Series A pitch, would love a gut check…",
+      "characters": "{count} / {max}",
+      "continue": "Continue"
+    },
+    "step3": {
+      "title": "Confirm your request",
+      "summary": "Booking summary",
+      "free": "Free",
+      "note": "This session is free, so there’s nothing to pay. {name} will confirm your request, and you’ll get an email with the meeting link once they accept.",
+      "send": "Send request",
+      "sending": "Sending…"
+    },
+    "errors": {
+      "conflict": "This time was just taken. Please pick another time.",
+      "rateLimited": "You already have a request waiting for this Mindsetter, too many requests waiting overall, or you’ve reached today’s limit. Please check My Bookings.",
+      "notFound": "This Mindsetter has just stopped taking requests.",
+      "forbidden": "Your account can’t book sessions right now.",
+      "unauthenticated": "Your session has expired. Please sign in again to book.",
+      "generic": "Something went wrong and your request wasn’t sent. Please try again."
+    },
+    "sent": {
+      "eyebrow": "Request sent",
+      "title": "You’re all set — request sent!",
+      "body": "We’ve notified {name}. You’ll get an email once they respond. If they accept, the email will include the meeting link.",
+      "another": "Find another Mindsetter",
+      "viewBookings": "View in My Bookings"
+    },
+    "gate": {
+      "profileTitle": "Finish your profile to book",
+      "profileBody": "Complete your Member profile first — then you can request sessions with Mindsetters.",
+      "profileCta": "Continue my profile",
+      "restrictedTitle": "Booking isn’t available right now",
+      "restrictedBody": "Your account can’t book sessions at the moment. Please contact support if you think this is a mistake.",
+      "restrictedCta": "Contact support",
+      "unavailableTitle": "Not taking requests right now",
+      "unavailableBody": "This Mindsetter isn’t accepting free session requests at the moment. Please check back later.",
+      "unavailableCta": "Back to profile",
+      "pendingTitle": "Your request is waiting for an answer",
+      "pendingBody": "You already sent this Mindsetter a request. You’ll get an email as soon as they accept or decline it — then you can book them again.",
+      "pendingCta": "View in My Bookings"
     }
   },
   "memberProfileReadyDialog": {
@@ -1759,7 +2367,15 @@
     "catalogRequestRequired": "Tell us what you're looking for.",
     "catalogRequestMax": "Your request must be at most {max} characters.",
     "socialProfileInvalid": "Enter a LinkedIn or Instagram link, or an @handle.",
-    "socialProfileMax": "The profile must be at most {max} characters."
+    "socialProfileMax": "The profile must be at most {max} characters.",
+    "meetingUrlInvalid": "Enter a full https:// link to Google Meet, Zoom, Microsoft Teams, Webex, Whereby or Jitsi.",
+    "meetingAutoFailed": "We couldn't create a Google Meet link right now. Add your own meeting link to accept.",
+    "sessionRequestRequired": "Tell the Mindsetter what you'd like to work through.",
+    "sessionRequestMax": "Your request must be at most {max} characters.",
+    "reportMax": "Keep it to {max} characters.",
+    "reportDetailsRequired": "Tell us a bit more about what happened (at least 10 characters).",
+    "reviewRatingRequired": "Choose a rating from 1 to 5 stars.",
+    "reviewMax": "A review can be at most {max} characters."
   },
   "legal": {
     "breadcrumb": {
@@ -2408,7 +3024,19 @@
       "menuLink": "Admin panel",
       "badge": "{count} waiting",
       "home": "Home page",
-      "requests": "Catalog requests"
+      "requests": "Catalog requests",
+      "sessions": "Sessions",
+      "reports": "Reports",
+      "reviews": "Reviews",
+      "review": "Profile review",
+      "catalogOrder": "Catalog order",
+      "groups": {
+        "people": "People",
+        "sessions": "Sessions",
+        "inbound": "Requests & leads",
+        "site": "Website",
+        "system": "System"
+      }
     },
     "overview": {
       "title": "Overview",
@@ -2419,6 +3047,7 @@
       "unpublished": "Hidden Mindsetter pages",
       "blocked": "Blocked",
       "pendingIndustries": "Custom industries to review",
+      "pendingCatalogReview": "Profiles waiting for review",
       "newAmbassadors": "New ambassador applications",
       "newsletter": "Newsletter subscribers",
       "leads": "Leads",
@@ -2447,7 +3076,13 @@
         "verification": "Verification",
         "published": "Page",
         "blocked": "Account",
-        "industry": "Own industry"
+        "industry": "Own industry",
+        "review": "Catalog review"
+      },
+      "review": {
+        "pending": "Waiting",
+        "approved": "Approved",
+        "rejected": "Rejected"
       },
       "type": {
         "member": "Member",
@@ -2476,7 +3111,12 @@
       },
       "badges": {
         "admin": "Admin",
-        "industryPending": "Industry to review"
+        "manager": "Manager",
+        "moderator": "Moderator",
+        "industryPending": "Industry to review",
+        "catalogWaiting": "Waiting for review",
+        "catalogNotReady": "Profile not finished",
+        "catalogRejected": "Not approved"
       },
       "count": "{count, plural, one {# user} other {# users}}",
       "empty": "No users match these filters.",
@@ -2532,27 +3172,58 @@
         "approveIndustry": "Approve industry",
         "rejectIndustry": "Reject industry",
         "industryHint": "The own industry is shown on the profile only after approval.",
-        "makeAdmin": "Make admin",
-        "removeAdmin": "Remove admin role",
-        "adminHint": "Admins open this panel: every user, their emails and the contact lists.",
         "saved": "Saved",
+        "catalogTitle": "Catalog review",
+        "catalogHint": "New people stay out of the Explore catalog until the team approves them. A rejected profile is also hidden from the public.",
+        "catalogStatus": {
+          "pending": "Waiting for review",
+          "approved": "Approved",
+          "rejected": "Not approved"
+        },
+        "catalogNotReady": "This profile isn’t finished yet, so the person won’t appear in the catalog even after approval.",
+        "catalogReviewed": "Decided {date} by {name}",
+        "catalogReviewedNoName": "Decided {date}",
+        "catalogNote": "Note to the person: {note}",
+        "catalogSelf": "You can’t review your own profile.",
+        "approveCatalog": "Approve",
+        "rejectCatalog": "Reject…",
+        "approveSaved": "Approved. The person was told by email.",
+        "rejectSaved": "Rejected. The person was told by email.",
+        "rejectTitle": "Reject this profile?",
+        "rejectBody": "The person is told by email, their public page is hidden and they stay out of the catalog. You can approve them later.",
+        "rejectNoteLabel": "Note to the person (optional)",
+        "rejectNotePlaceholder": "What should they fix before you look again?",
+        "rejectConfirm": "Reject profile",
+        "teamRoleTitle": "Team role",
+        "teamRoleHint": "Who gets into this panel and what they can do. Admin: everything, including the team. Manager: everything except team roles. Moderator: reviews profiles, reports and reviews.",
+        "teamRoleSelf": "You can’t change your own team role.",
+        "teamRoleSelect": "Team role",
+        "teamRoleApply": "Change role",
+        "roles": {
+          "none": "No team role",
+          "admin": "Admin",
+          "manager": "Manager",
+          "moderator": "Moderator"
+        },
+        "confirmRoleTitle": "Change the team role?",
+        "confirmRoleBody": {
+          "admin": "This person will be able to do everything in the panel, including giving and removing team roles.",
+          "manager": "This person will see the whole panel and manage people, sessions, requests, contacts, the home page and the catalog order, but not team roles.",
+          "moderator": "This person will review profiles, session reports and reviews, and can look at people and sessions. No personal-data lists, exports or editing.",
+          "none": "This person will no longer be able to open the admin panel."
+        },
+        "confirmRole": "Change role",
+        "blockTeamHint": "A person with a team role can’t be blocked. Remove the team role first.",
         "cancel": "Cancel",
         "confirmBlockTitle": "Block this account?",
         "confirmBlockBody": "Their profile and public page disappear from the site, and they can’t act in the app until you unblock them.",
         "confirmBlock": "Block",
-        "confirmAdminTitle": "Give admin access?",
-        "confirmAdminBody": "This person will see every user, their emails and the contact lists, and will be able to change any account.",
-        "confirmAdmin": "Make admin",
-        "confirmRemoveAdminTitle": "Remove admin access?",
-        "confirmRemoveAdminBody": "This person will no longer be able to open the admin panel.",
-        "confirmRemoveAdmin": "Remove",
         "moderationTitle": "Moderation",
         "accessTitle": "Access & safety",
         "verifyTitle": "Verification",
         "publishTitle": "Public page",
         "industryTitle": "Own industry",
-        "blockTitle": "Account access",
-        "adminTitle": "Admin role"
+        "blockTitle": "Account access"
       },
       "history": "Activity",
       "sections": {
@@ -2560,6 +3231,37 @@
         "profile": "Profile"
       },
       "editProfile": "Edit profile"
+    },
+    "catalogOrder": {
+      "title": "Catalog order",
+      "description": "Pinned people come first on the All tab of Explore, in the order you set here. The Mindsetters and Members tabs keep the usual order.",
+      "kinds": {
+        "mindsetter": {
+          "title": "Mindsetters",
+          "hint": "Shown first among the Mindsetters on the All tab.",
+          "empty": "Nobody is pinned. The usual order applies.",
+          "search": "Search Mindsetters by name, @username or email",
+          "noResults": "No Mindsetters found"
+        },
+        "member": {
+          "title": "Members",
+          "hint": "Shown first among the Members on the All tab.",
+          "empty": "Nobody is pinned. The usual order applies.",
+          "search": "Search Members by name, @username or email",
+          "noResults": "No Members found"
+        }
+      },
+      "notInCatalog": "Not in catalog right now",
+      "notInCatalogHint": "Pinned, but hidden: the page is hidden, not approved or not finished.",
+      "limit": "The limit of {max} people is reached. Remove someone to add another.",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "remove": "Remove from the list",
+      "save": "Save order",
+      "saving": "Saving…",
+      "saved": "Saved. The catalog shows the new order.",
+      "unsaved": "Unsaved changes",
+      "unchanged": "Nothing to save"
     },
     "edit": {
       "editing": "Editing as admin",
@@ -2737,11 +3439,20 @@
         "user_industry_reject": "Rejected the own industry",
         "user_admin_grant": "Gave admin access",
         "user_admin_revoke": "Removed admin access",
+        "user_role_set": "Changed the team role",
+        "user_role_remove": "Removed the team role",
+        "user_catalog_approve": "Approved for the catalog",
+        "user_catalog_reject": "Rejected for the catalog",
+        "catalog_pins": "Changed the catalog order",
         "ambassador_status": "Changed an ambassador application status",
         "user_profile_edit": "Edited the profile",
         "home_edit": "Edited the home page",
         "unknown": "Other change",
-        "catalog_request_status": "Changed a catalog request status"
+        "catalog_request_status": "Changed a catalog request status",
+        "session_cancel": "Cancelled a session",
+        "session_report_resolve": "Resolved session reports",
+        "review_hide": "Hid a review",
+        "review_unhide": "Showed a review again"
       },
       "description": "Every change made by the team.",
       "homeTarget": "Home page",
@@ -2754,14 +3465,215 @@
       "groups": {
         "moderation": "User moderation",
         "profile": "Profile edits",
-        "home": "Home page",
-        "roles": "Roles",
+        "home": "Home page & catalog order",
+        "roles": "Team roles",
         "ambassador": "Ambassador applications",
-        "request": "Catalog requests"
+        "request": "Catalog requests",
+        "sessions": "Sessions",
+        "reviews": "Reviews"
       }
     },
     "errors": {
       "generic": "Something went wrong. Please try again."
+    },
+    "sessions": {
+      "title": "Sessions",
+      "description": "Every 1:1 session: who booked whom, when, and what happened.",
+      "count": "{count, plural, one {# session} other {# sessions}}",
+      "searchLabel": "Search",
+      "searchPlaceholder": "Name, @username, email or topic",
+      "filters": {
+        "status": "Status",
+        "report": "Report",
+        "sort": "Sort",
+        "from": "Starts from",
+        "to": "Starts until"
+      },
+      "status": {
+        "requested": "Requested",
+        "scheduled": "Scheduled",
+        "completed": "Completed",
+        "disputed": "Disputed",
+        "cancelled": "Cancelled",
+        "declined": "Declined",
+        "expired": "Expired"
+      },
+      "report": {
+        "yes": "Has a report",
+        "no": "No reports"
+      },
+      "sort": {
+        "startsAsc": "Start time, earliest first",
+        "startsDesc": "Start time, latest first"
+      },
+      "columns": {
+        "when": "Starts (UTC)",
+        "mindsetter": "Mindsetter",
+        "booker": "Booker",
+        "duration": "Length",
+        "topic": "Topic",
+        "status": "Status",
+        "flags": "Reports / review"
+      },
+      "minutes": "{count} min",
+      "empty": "No sessions match.",
+      "flags": {
+        "openReports": "{count, plural, one {# open report} other {# open reports}}"
+      }
+    },
+    "session": {
+      "back": "All sessions",
+      "noTopic": "No topic",
+      "none": "Nothing yet.",
+      "notYet": "Not yet",
+      "sections": {
+        "people": "People",
+        "details": "Details",
+        "message": "Request message",
+        "timeline": "History",
+        "proposals": "Time proposals",
+        "reports": "Reports",
+        "review": "Review"
+      },
+      "roles": {
+        "mindsetter": "Mindsetter",
+        "booker": "Booker"
+      },
+      "fields": {
+        "zone": "Time zone",
+        "localTime": "Start in their time",
+        "startsUtc": "Starts (UTC)",
+        "endsUtc": "Ends (UTC)",
+        "duration": "Length",
+        "type": "Type",
+        "reschedules": "Times rescheduled",
+        "expires": "Request expires (UTC)",
+        "confirmedMindsetter": "Mindsetter confirmed it took place",
+        "confirmedBooker": "Booker confirmed it took place",
+        "meeting": "Meeting link",
+        "cancelReason": "Cancellation reason"
+      },
+      "timeline": {
+        "requested": "{name} requested the session",
+        "responded": "{name} accepted the request",
+        "declined": "{name} declined the request",
+        "proposed": "{name} suggested another time",
+        "confirmed": "{name} confirmed the session took place",
+        "reported": "{name} reported a problem",
+        "resolved": "{name} settled the report",
+        "reviewed": "{name} left a review",
+        "cancelled": "Cancelled by {name}: {reason}"
+      },
+      "proposalStatus": {
+        "pending": "Waiting",
+        "accepted": "Accepted",
+        "declined": "Declined",
+        "withdrawn": "Withdrawn",
+        "expired": "Expired"
+      },
+      "proposedFor": "Proposed: {start} – {end} (UTC)",
+      "proposedAt": "Suggested {at}",
+      "respondedAt": "answered {at}",
+      "resolvedLine": "Settled as “{outcome}” by {name}, {at}",
+      "reviewHidden": "Hidden",
+      "reviewVisible": "Visible",
+      "hiddenLine": "Hidden by {name}, {at}",
+      "actions": {
+        "title": "Actions",
+        "resolve": "{count, plural, one {Resolve the report} other {Resolve # reports}}",
+        "cancel": "Cancel session",
+        "cancelTitle": "Cancel this session?",
+        "cancelBody": "Both people are told in the app and by email, with your reason. Reminders are withdrawn.",
+        "reasonLabel": "Reason (shown to both people)",
+        "reasonHint": "Required, up to {max} characters.",
+        "back": "Back",
+        "cancelConfirm": "Cancel the session",
+        "cancelDone": "Session cancelled.",
+        "resolveTitle": "Resolve the reports",
+        "resolveBody": "This settles every open report of the session. The people who reported are told in the app.",
+        "outcomeLabel": "Outcome",
+        "outcome": {
+          "took_place": "It took place",
+          "did_not_take_place": "It did not take place"
+        },
+        "outcomeHint": {
+          "took_place": "The session becomes Completed.",
+          "did_not_take_place": "The session becomes Cancelled and its review is hidden."
+        },
+        "noteLabel": "Note (optional, kept in the log)",
+        "resolveConfirm": "Resolve",
+        "resolveDone": "Reports resolved."
+      }
+    },
+    "reports": {
+      "title": "Reports",
+      "description": "“Report a problem” from finished sessions. Open ones come first.",
+      "count": "{count, plural, one {# report} other {# reports}}",
+      "searchLabel": "Search",
+      "searchPlaceholder": "Name, @username, email or topic",
+      "filters": {
+        "status": "Status",
+        "reason": "Reason"
+      },
+      "status": {
+        "open": "Open",
+        "resolved": "Resolved"
+      },
+      "reason": {
+        "did_not_take_place": "The session did not take place",
+        "no_show": "The other person did not show up",
+        "technical": "Technical problem",
+        "other": "Something else"
+      },
+      "outcome": {
+        "took_place": "It took place",
+        "did_not_take_place": "It did not take place"
+      },
+      "columns": {
+        "reported": "Reported (UTC)",
+        "reason": "Reason",
+        "reporter": "Reported by",
+        "other": "Other person",
+        "session": "Session",
+        "status": "Status"
+      },
+      "empty": "No reports match.",
+      "openSession": "Open session"
+    },
+    "reviews": {
+      "title": "Reviews",
+      "description": "Reviews of finished sessions. Hidden ones disappear from the Mindsetter’s page.",
+      "count": "{count, plural, one {# review} other {# reviews}}",
+      "searchLabel": "Search",
+      "searchPlaceholder": "Name, @username, email or review text",
+      "filters": {
+        "visibility": "Visibility",
+        "rating": "Rating"
+      },
+      "visibility": {
+        "visible": "Visible",
+        "hidden": "Hidden"
+      },
+      "stars": "{count, plural, one {# star} other {# stars}}",
+      "columns": {
+        "date": "Left (UTC)",
+        "rating": "Rating",
+        "review": "Review",
+        "author": "Author",
+        "mindsetter": "Mindsetter",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "empty": "No reviews match.",
+      "hide": "Hide",
+      "unhide": "Show again",
+      "hideTitle": "Hide this review?",
+      "hideBody": "It disappears from the Mindsetter’s public page. You can show it again later.",
+      "reasonLabel": "Reason (optional, kept in the log)",
+      "cancel": "Cancel",
+      "hideConfirm": "Hide the review",
+      "hiddenDone": "Review hidden.",
+      "unhiddenDone": "Review is visible again."
     },
     "requests": {
       "title": "Catalog requests",

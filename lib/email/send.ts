@@ -25,6 +25,11 @@ export interface EnqueueEmailInput<K extends EmailTemplateKey = EmailTemplateKey
   dedupKey?: string;
   /** Optional Reply-To address (validated as an email). Omit for the usual no-reply behaviour. */
   replyTo?: string;
+  /**
+   * Send no earlier than this (the queue only drains rows whose `next_attempt_at` has passed) —
+   * session reminders are queued when a session is accepted. Omit to send right away.
+   */
+  sendAt?: Date;
 }
 
 export interface EnqueueEmailResult {
@@ -81,6 +86,9 @@ export async function enqueueEmail<K extends EmailTemplateKey>(
     dedup_key: envelope.dedupKey ?? null,
     // Only sent when set, so every other email still inserts even before the column exists.
     ...(envelope.replyTo ? { reply_to: envelope.replyTo } : {}),
+    ...(input.sendAt && input.sendAt.getTime() > Date.now()
+      ? { next_attempt_at: input.sendAt.toISOString() }
+      : {}),
   };
 
   const service = createServiceClient();
@@ -104,6 +112,27 @@ export async function enqueueEmail<K extends EmailTemplateKey>(
   const id = (data as { id: string }).id;
   console.log('[email] enqueued', { id, templateKey: input.templateKey, to: envelope.to });
   return { id, deduped: false };
+}
+
+/**
+ * Withdraw queued emails that haven't gone out yet (e.g. the reminders of a session that was just
+ * cancelled), by their `dedupKey`. Rows already sent or in flight are left alone. Best-effort:
+ * returns how many were withdrawn; a failure is logged, not thrown.
+ */
+export async function cancelQueuedEmails(dedupKeys: string[]): Promise<number> {
+  if (dedupKeys.length === 0) return 0;
+  const service = createServiceClient();
+  const { data, error } = await service
+    .from('email_messages')
+    .update({ status: 'canceled' })
+    .in('dedup_key', dedupKeys)
+    .eq('status', 'pending')
+    .select('id');
+  if (error) {
+    console.error('[email] cancel queued failed:', error.message);
+    return 0;
+  }
+  return data?.length ?? 0;
 }
 
 /**

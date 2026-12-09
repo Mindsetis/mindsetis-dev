@@ -9,6 +9,7 @@ import { ADMIN_PANEL } from '@/components/admin/ui';
 import { GuardedLink } from '@/components/dashboard/GuardedLink';
 import { ProfileEditTargetProvider } from '@/components/dashboard/profile-edit-target';
 import { SECTION_ICONS } from '@/components/icons/profile-section-icons';
+import { requireAdminPermission } from '@/lib/admin/access';
 import { adminProfileEditHref, sectionSlug } from '@/lib/admin/profile-edit';
 import { getAdminUser } from '@/lib/admin/queries';
 import { loadProfileOverview } from '@/lib/profile/cabinet';
@@ -31,6 +32,8 @@ export default async function AdminEditSectionPage({ params }: AdminEditSectionP
   const { locale, id, section: slug } = await params;
   setRequestLocale(locale);
   if (!z.string().uuid().safeParse(id).success) notFound();
+  // Editing someone's profile is for admin and manager (`users.manage`), not moderators.
+  await requireAdminPermission('users.manage');
 
   const user = await getAdminUser(id);
   if (!user) notFound();

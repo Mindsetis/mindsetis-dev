@@ -13,6 +13,7 @@ import {
 } from '@/lib/catalog/params';
 import { loadCatalogPeople } from '@/lib/catalog/query';
 import { CATALOG_PAGE_SIZE, type CatalogPage } from '@/lib/catalog/types';
+import { notifyTeam } from '@/lib/email/team';
 import { assertWithinRateLimit, emailBucket } from '@/lib/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createServiceClient } from '@/lib/supabase/service';
@@ -65,8 +66,8 @@ function catalogContext(raw: string | undefined): string | null {
  * - Limits: per IP (below) and per email address across IPs.
  * - Written through the SERVICE-ROLE client: the table has no client INSERT policy at all (same
  *   path as `ambassador_applications`).
- * - No email to anyone (owner's rule: nothing goes to the shared support inbox); the admin panel
- *   is where requests are read.
+ * - Nothing goes to the sender. The team inbox (`TEAM_INBOX_EMAIL`) gets a notice (09.12.2026,
+ *   after the 19.11 call); the admin panel is where requests are handled.
  */
 export const submitCatalogRequest = createAction(
   catalogRequestSchema,
@@ -100,14 +101,18 @@ export const submitCatalogRequest = createAction(
 
     const locale = (await getLocale()) === 'es' ? 'es' : 'en';
     const service = createServiceClient();
-    const { error } = await service.from('catalog_requests').insert({
-      user_id: user?.id ?? null,
-      request: input.request,
-      email: input.email,
-      social_profile: input.socialProfile ?? null,
-      catalog_context: catalogContext(input.context),
-      locale,
-    });
+    const { data: inserted, error } = await service
+      .from('catalog_requests')
+      .insert({
+        user_id: user?.id ?? null,
+        request: input.request,
+        email: input.email,
+        social_profile: input.socialProfile ?? null,
+        catalog_context: catalogContext(input.context),
+        locale,
+      })
+      .select('id')
+      .single();
     if (error) {
       console.error('[catalog.submitCatalogRequest] insert failed:', {
         code: error.code,
@@ -118,6 +123,18 @@ export const submitCatalogRequest = createAction(
         'Could not send your request right now. Please try again.',
       );
     }
+    await notifyTeam({
+      kind: 'catalog_request',
+      rows: [
+        { label: 'From', value: input.email },
+        { label: 'Account', value: user ? 'signed in' : 'guest' },
+        { label: 'Social profile', value: input.socialProfile },
+      ],
+      message: input.request,
+      adminPath: '/admin/requests',
+      dedupKey: `catalog-request:${inserted.id}`,
+      replyTo: input.email,
+    });
     return null;
   },
   { rateLimit: { key: 'catalog:request', limit: 5, window: '10 m' } },

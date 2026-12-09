@@ -1,9 +1,12 @@
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { MeetingLinkCard } from '@/components/dashboard/MeetingLinkCard';
 import { SessionsSetupForm } from '@/components/dashboard/SessionsSetupForm';
 import { pageTitle } from '@/i18n/page-metadata';
+import { isAutoMeetEnabled } from '@/lib/google/meet';
 import { requireMindsetterCabinet } from '@/lib/profile/cabinet';
+import { loadMeetingLink } from '@/lib/sessions/queries';
 import { createClient } from '@/lib/supabase/server';
 import { type Expertise, WEEKDAYS, type WeeklyAvailability } from '@/lib/validation/mindsetter';
 
@@ -60,7 +63,7 @@ export default async function DashboardSessionsPage({ params }: SessionsPageProp
   if (!cabinet) notFound();
 
   const supabase = await createClient();
-  const [{ data: mindsetterProfile }, { data: settings }] = await Promise.all([
+  const [{ data: mindsetterProfile }, { data: settings }, meetingLink] = await Promise.all([
     supabase.from('mindsetter_profiles').select('help_with').eq('id', cabinet.userId).maybeSingle(),
     supabase
       .from('session_settings')
@@ -69,6 +72,7 @@ export default async function DashboardSessionsPage({ params }: SessionsPageProp
       )
       .eq('mindsetter_id', cabinet.userId)
       .maybeSingle(),
+    loadMeetingLink(cabinet.userId),
   ]);
 
   // "What I help with" card titles are the suggested topics (same source the wizard used).
@@ -107,6 +111,11 @@ export default async function DashboardSessionsPage({ params }: SessionsPageProp
           </span>
           <p className="text-tiny text-foreground">{t('important')}</p>
         </div>
+      </div>
+
+      {/* Own card + own save (outside the settings form): the link new accepted sessions get. */}
+      <div className="mb-3 lg:mb-5">
+        <MeetingLinkCard initialLink={meetingLink} autoMeet={isAutoMeetEnabled()} />
       </div>
 
       <SessionsSetupForm topicOptions={topicOptions} initialSettings={initialSettings} />

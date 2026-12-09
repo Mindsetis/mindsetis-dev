@@ -30,6 +30,7 @@ export async function AdminListToolbar({
   hidden,
   resetHref,
   filtered,
+  children,
 }: {
   q: string | undefined;
   searchLabel?: string;
@@ -39,6 +40,8 @@ export async function AdminListToolbar({
   resetHref: string;
   /** Something is set: show Reset. */
   filtered: boolean;
+  /** Extra fields (date range, ...) placed after the selects. */
+  children?: ReactNode;
 }): Promise<ReactNode> {
   const t = await getTranslations('admin.list');
   return (
@@ -83,6 +86,7 @@ export async function AdminListToolbar({
           </select>
         </label>
       ))}
+      {children}
       <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-6">
         <Button type="submit" size="sm" className="h-11 px-5 text-sm">
           <SlidersHorizontal aria-hidden="true" />

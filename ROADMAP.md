@@ -1175,3 +1175,77 @@ cross-cutting fixes surfaced along the way. Branch:
   touch it.
 - Cabinet header adaptive states between `md` and `xl` aren't drawn in Figma at all — this is our
   own degradation, not a reproduction of the design.
+
+### 1.14 — Free 1:1 sessions: booking by request (step 1)
+**Status:** 🔄 In progress
+**Started:** 2026-12-01
+
+Free 1:1 sessions only: a Member sends a booking request, the Mindsetter accepts or declines it in
+the cabinet. Scope, flow, statuses and the temporary booking rules: `docs/sessions-step1.md`.
+
+- [x] DB — session statuses (`requested` / `scheduled` / `declined` / `expired` / `cancelled` /
+  `completed`), time columns, no double booking (DB constraint for both Mindsetter and booker),
+  read RLS, expiry/complete cron, meeting link in session settings
+- [x] Booking flow on the Mindsetter page — choose date & time → what's it about → confirm →
+  request sent (free only; payment steps skipped)
+- [x] Cabinet → Bookings — Requests (Accept / Decline), Sessions with me, My bookings, cancel
+- [x] Emails — request, accepted, declined, cancelled, reminders 24h / 1h
+- [x] Review loop — `code-reviewer`, `security-auditor`, `qa`, `browser-tester` (security audit + fixes,
+  code review + fixes, live browser E2E passed 2026-12-01)
+
+**Note:** migrations 20261201100000, 20261201120000, 20261201130000 exist only on the TEST project;
+manual test steps are in `docs/sessions-step1.md`. Awaiting the owner's manual test; nothing committed yet.
+
+#### Step 2 (built 2026-12-01, details in `docs/sessions-step2.md`)
+
+- [x] In-app notifications — header bell + dropdown, `/dashboard/notifications` page (tabs, mark all
+  as read), 15 notification types
+- [x] Change the time / Suggest another time — once per session, at least 24 h before; the other side
+  accepts or declines; reminders re-queued
+- [x] "Did this session take place?" confirmation + Report a problem (session → `disputed` for the team)
+- [x] Reviews — 1–5 stars + text by the booker, shown on the Mindsetter's public profile
+- [x] Admin — Sessions list + session card (cancel), Reports queue (resolve), Reviews (hide / unhide),
+  audit log
+- [x] Review loop — 2 security audits, code review, live E2E; findings fixed (built and verified
+  locally on the TEST database)
+- [x] Admin menu grouped into sections (People / Sessions / Requests & leads / Website / System)
+  — 2026-12-01, after the owner's test
+- [x] Notifications show the current state instead of stale Accept / Decline buttons; acting on a
+  session marks its notifications read — 2026-12-01, after the owner's test
+- [x] Owner's manual test of step 2 — sections A–L passed 2026-12-01, G and I confirmed 2026-12-02
+- [ ] Commit (after the owner confirms)
+- [ ] Apply the 5 session migrations to dev and prod in order: 20261201100000, 20261201120000,
+  20261201130000, 20261201150000, 20261201160000 (now on the TEST project only)
+- [ ] Client decisions — review moderation / verified-only reviews, keep "session took place",
+  reschedule rule, where team emails about reports go, email / notification texts
+- [x] Automatic Google Meet links (local only; per-environment Google credentials,
+  `docs/google-meet.md`) — Google Meet REST API open rooms: anyone with the link joins without the
+  organizer, cancelling tries to close the room (works only where Google allows it — not on a free Gmail). Reworked 2026-12-07 (the 2026-12-02 Calendar version made
+  guests wait for an absent organizer); open rooms verified on a free Gmail 2026-12-06; owner
+  connected the platform Gmail and the re-test R1–R6 (`docs/google-meet-manual-test.md`) passed
+  2026-12-09 (open rooms, same link after reschedule, cancel works). Accepted limitation: a free
+  Gmail can't close a room after cancellation — the link keeps working (`docs/google-meet.md`)
+- [ ] Google Meet on dev/prod — Google Cloud project + platform account + 3 env vars per
+  environment (owner for dev, client's account for prod)
+
+**Out of scope:** payments (Stripe), events.
+
+**Waiting for the client (step 1):** who may book (Verified Member only or any Member); Google Workspace
+access for automatic Meet; booking rules (horizon, minimum notice, limits, response time); email
+texts; wording for cancelling a free session.
+
+### 1.15 — Catalog moderation & team roles
+**Status:** ✅ Done
+**Started:** 2026-12-09
+**Completed:** 2026-12-09
+
+Work from the 19.11 client call. Spec: `docs/moderation-order-roles.md`. Built and passed the
+owner's manual test (A–E) on 2026-12-09.
+
+- [x] Catalog moderation before Explore — pending / approved / rejected; emails, bell notification
+  and a cabinet banner for the person
+- [x] Admin-controlled order of people on the Explore "All" tab (`/admin/catalog-order`)
+- [x] Team roles Admin / Manager / Moderator with a permission matrix (code + DB)
+- [x] Team notification emails to `TEAM_INBOX_EMAIL` (info@ on prod)
+
+**Postponed (not part of this stage):** role-link thumbnails (og:image) from the 19.11 call.

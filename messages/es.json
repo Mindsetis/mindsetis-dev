@@ -1249,7 +1249,9 @@
     "reviews": {
       "eyebrow": "RESEÑAS",
       "heading": "Lo que dicen los fundadores después de una sesión",
+      "empty": "Aún no hay reseñas. La tuya podría ser la primera.",
       "leaveReview": "Dejar una reseña",
+      "ratingLabel": "Valoración: {rating} de 5",
       "readLess": "Leer menos",
       "readMore": "Leer más",
       "verifiedMember": "Miembro verificado"
@@ -1300,6 +1302,107 @@
       "guestRegister": "Un paso importante: los Embajadores deben tener una cuenta en Mindsetis. Regístrate con esta misma dirección de email para que podamos vincular tu cuenta con tu solicitud; sin una cuenta no podemos avanzar con tu solicitud.",
       "guestCta": "Crear tu cuenta"
     },
+    "profileReview": {
+      "greeting": "Hola, {name}:",
+      "greetingGeneric": "Hola:",
+      "approved": {
+        "subject": "Tu perfil ya está en Explore Mindsetis",
+        "heading": "Ya estás en el catálogo",
+        "body": "Nuestro equipo revisó tu perfil y ya aparece en Explore Mindsetis, para que otros miembros puedan encontrarte.",
+        "cta": "Abrir tu perfil"
+      },
+      "rejected": {
+        "subject": "Sobre tu perfil de Mindsetis",
+        "heading": "Todavía no pudimos aprobar tu perfil",
+        "body": "Gracias por unirte a Mindsetis. Nuestro equipo revisó tu perfil y por ahora no pudo añadirlo al catálogo, así que tu página pública está oculta.",
+        "note": "Nota del equipo: «{note}»",
+        "help": "Si quieres actualizar tu perfil o preguntarnos al respecto, escríbenos desde Ayuda y soporte en tu cuenta.",
+        "cta": "Editar tu perfil"
+      }
+    },
+    "sessionNotice": {
+      "greeting": "Hola, {name}:",
+      "greetingGeneric": "Hola:",
+      "when": "Cuándo: {when} · {minutes} min · Gratis",
+      "topic": "Tema: {topic}",
+      "message": "Su solicitud: «{message}»",
+      "meeting": "Enlace de la reunión: {url}",
+      "request": {
+        "subject": "Nueva solicitud de sesión de {name}",
+        "heading": "{name} quiere una sesión 1:1 gratuita contigo",
+        "body": "Revisa la solicitud y acéptala o recházala. Si no respondes a tiempo, la solicitud caduca sola.",
+        "cta": "Revisar la solicitud"
+      },
+      "accepted": {
+        "subject": "{name} aceptó tu solicitud de sesión",
+        "heading": "Tu sesión con {name} está confirmada",
+        "body": "¡Buenas noticias! {name} aceptó tu solicitud. Únete con el enlace de la reunión a la hora de la sesión.",
+        "cta": "Ver mis reservas"
+      },
+      "declined": {
+        "subject": "{name} no puede aceptar tu solicitud de sesión",
+        "heading": "{name} rechazó tu solicitud",
+        "body": "{name} no puede hacer esta sesión. Puedes elegir otra hora u otro Mindsetter.",
+        "cta": "Buscar otra hora"
+      },
+      "cancelled": {
+        "subject": "Tu sesión con {name} se canceló",
+        "heading": "{name} canceló la sesión",
+        "body": "La sesión de abajo no se realizará. El horario vuelve a estar libre.",
+        "cta": "Ver mis reservas"
+      },
+      "reminder_24h": {
+        "subject": "Mañana: tu sesión con {name}",
+        "heading": "Tu sesión con {name} es mañana",
+        "body": "Un recordatorio de tu sesión 1:1 gratuita.",
+        "cta": "Ver mis reservas"
+      },
+      "reminder_1h": {
+        "subject": "En 1 hora: tu sesión con {name}",
+        "heading": "Tu sesión con {name} empieza en una hora",
+        "body": "Prepárate: tu sesión 1:1 gratuita empieza pronto. Únete con el enlace de la reunión.",
+        "cta": "Ver mis reservas"
+      },
+      "newWhen": "Hora propuesta: {when}",
+      "time_proposed": {
+        "subject": "{name} propuso otra hora para tu sesión",
+        "heading": "{name} propuso otra hora",
+        "body": "{name} no puede a la hora actual y propuso una nueva. Acéptala o recházala: hasta que respondas, no cambia nada.",
+        "cta": "Ver la nueva hora"
+      },
+      "time_accepted": {
+        "subject": "{name} aceptó la nueva hora",
+        "heading": "Tu sesión con {name} tiene nueva hora",
+        "body": "{name} aceptó la hora que propusiste. Así queda la sesión ahora.",
+        "cta": "Ver mis reservas"
+      },
+      "time_declined": {
+        "subject": "{name} no puede a la hora que propusiste",
+        "heading": "{name} rechazó la nueva hora",
+        "body": "{name} no puede a la hora que propusiste. Encontrarás los detalles en tus reservas.",
+        "cta": "Ver mis reservas"
+      },
+      "follow_up": {
+        "subject": "¿Qué tal tu sesión con {name}?",
+        "heading": "¿Cómo fue tu sesión con {name}?",
+        "body": "Confírmanos que la sesión tuvo lugar. Si la reservaste tú, una breve reseña ayuda a otros fundadores a elegir a la persona adecuada. ¿Algo salió mal? Puedes informarlo desde tus reservas.",
+        "cta": "Ver mis reservas"
+      },
+      "review_received": {
+        "subject": "{name} te dejó una reseña",
+        "heading": "Nueva reseña de {name}",
+        "body": "{name} valoró tu sesión con {rating} de 5. La reseña ya está en tu perfil público.",
+        "note": "Su reseña: “{note}”",
+        "cta": "Ver mi perfil"
+      },
+      "cancelled_by_admin": {
+        "subject": "Tu sesión con {name} fue cancelada",
+        "heading": "El equipo de Mindsetis canceló tu sesión con {name}",
+        "body": "La sesión de abajo no tendrá lugar. El horario vuelve a estar libre.",
+        "note": "Motivo: {note}",
+        "cta": "Ver mis reservas"
+      }
+    },
     "footer": {
       "brand": "Mindsetis Community",
       "help": "¿Necesitas ayuda? Escríbenos a"
@@ -1348,7 +1451,7 @@
           "title": "La búsqueda inteligente está en camino"
         },
         "bookSession": {
-          "body": "Podrás elegir un hueco en el calendario de este Mindsetter y reservar una conversación 1:1, gratuita o de pago, según decida. El enlace de la reunión se crea automáticamente.",
+          "body": "Podrás elegir un hueco en el calendario de este Mindsetter y reservar una conversación 1:1, gratuita o de pago, según decida. Recibirás el enlace de la reunión por email cuando acepte.",
           "title": "Las reservas están en camino"
         },
         "bookings": {
@@ -1412,6 +1515,8 @@
     },
     "nav": {
       "ariaLabel": "Panel",
+      "bookingsBadge": "{count, plural, one {# solicitud abierta} other {# solicitudes abiertas}}",
+      "notificationsBadge": "{count, plural, one {# notificación sin leer} other {# notificaciones sin leer}}",
       "groups": {
         "account": "Cuenta",
         "cabinet": "Panel",
@@ -1422,6 +1527,7 @@
         "earnings": "Ingresos",
         "helpSupport": "Ayuda y soporte",
         "manageProfile": "Gestionar perfil",
+        "notifications": "Notificaciones",
         "overview": "Resumen",
         "sessionsSetup": "Configuración de sesiones",
         "settings": "Ajustes",
@@ -1588,6 +1694,18 @@
           "sun": "Domingo"
         }
       },
+      "meetingLink": {
+        "title": "Enlace de la reunión",
+        "description": "Tu enlace de Google Meet, Zoom o Teams. Lo copiamos en cada sesión que aceptes y puedes cambiarlo al aceptar. Los enlaces automáticos de Google Meet llegarán más adelante.",
+        "descriptionAuto": "Las sesiones reciben un enlace de Google Meet automáticamente. Guarda aquí tu propio enlace de Google Meet, Zoom o Teams para elegirlo al aceptar una solicitud; también se usa si no se puede crear el enlace automático.",
+        "label": "Enlace de reunión predeterminado",
+        "placeholder": "https://meet.google.com/…",
+        "save": "Guardar enlace",
+        "saved": "Enlace de la reunión guardado.",
+        "removed": "Enlace de la reunión eliminado.",
+        "error": "No pudimos guardar el enlace. Inténtalo de nuevo.",
+        "rateLimited": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo."
+      },
       "cancellation": {
         "title": "Política de cancelación",
         "description": "Definida por Mindsetis, igual para todos · los miembros la ven antes de confirmar",
@@ -1634,6 +1752,496 @@
       "cta": "Actualizar ahora",
       "inProgressBody": "Ya empezaste a pasar a Mindsetter. Completa todas las secciones de tu perfil para crear eventos y ofrecer sesiones de consultoría 1:1.",
       "inProgressCta": "Continuar registro"
+    },
+    "catalogReview": {
+      "pendingTitle": "Tu perfil está pendiente de revisión",
+      "pendingBody": "El equipo de Mindsetis revisa cada perfil nuevo antes de que aparezca en Explore Mindsetis. Te avisaremos en cuanto esté publicado. Tu página ya funciona con el enlace directo.",
+      "rejectedTitle": "Tu perfil no fue aprobado para el catálogo",
+      "rejectedBody": "Por ahora tu perfil no aparece en Explore Mindsetis y tu página pública está oculta. Actualiza tu perfil y escríbenos desde Ayuda y soporte si tienes preguntas.",
+      "rejectedNote": "Nota del equipo: «{note}»",
+      "rejectedCta": "Editar tu perfil"
+    }
+  },
+  "bookings": {
+    "title": "Reservas",
+    "subtitle": "Todas las horas se muestran en tu zona horaria",
+    "tabsLabel": "Secciones de reservas",
+    "linkGone": "Esta solicitud ya no está abierta o la reserva ha cambiado.",
+    "tabs": {
+      "requests": "Solicitudes",
+      "withMe": "Sesiones conmigo",
+      "mine": "Mis reservas"
+    },
+    "sections": {
+      "requests": "Solicitudes de sesión",
+      "waiting": "Pendientes de confirmación",
+      "upcoming": "Próximas",
+      "past": "Pasadas"
+    },
+    "status": {
+      "requested": "Pendiente",
+      "scheduled": "Confirmada",
+      "completed": "Completada",
+      "cancelled": "Cancelada",
+      "declined": "Rechazada",
+      "expired": "Caducada",
+      "disputed": "En revisión"
+    },
+    "free": "Gratis",
+    "minutes": "{minutes} min",
+    "noTopic": "Sesión 1:1",
+    "theirTime": "Su hora {time} {zone}",
+    "actions": {
+      "accept": "Aceptar",
+      "decline": "Rechazar",
+      "join": "Unirse",
+      "cancel": "Cancelar",
+      "cancelRequest": "Cancelar solicitud",
+      "details": "Detalles",
+      "hideDetails": "Ocultar detalles",
+      "detailsLabel": "Detalles de la sesión con {name}",
+      "acceptLabel": "Aceptar la solicitud de {name}",
+      "declineLabel": "Rechazar la solicitud de {name}",
+      "joinLabel": "Unirse a la sesión con {name} (se abre en una pestaña nueva)",
+      "cancelLabel": "Cancelar la sesión con {name}",
+      "cancelRequestLabel": "Cancelar tu solicitud a {name}",
+      "viewProfile": "Abrir el perfil de {name}",
+      "change": "Cambiar",
+      "changeLabel": "Cambiar la hora de la sesión con {name}",
+      "suggest": "Proponer otra hora",
+      "suggestLabel": "Proponer otra hora para la solicitud de {name}",
+      "review": "Dejar una reseña",
+      "reviewLabel": "Dejar una reseña a {name}"
+    },
+    "details": {
+      "yourTime": "Tu hora ({zone})",
+      "personTime": "Hora de {name} ({zone})",
+      "topic": "Tema",
+      "request": "Lo que {name} quiere trabajar",
+      "yourRequest": "Lo que quieres trabajar",
+      "noMessage": "No se añadió ningún mensaje.",
+      "respondBy": "Responde antes del {date}. Después la solicitud caduca.",
+      "waitingUntil": "{name} tiene hasta el {date} para responder. Después la solicitud caduca.",
+      "meetingLink": "Enlace de la reunión",
+      "cancelledByMe": "Cancelaste esta sesión.",
+      "cancelledByOther": "{name} canceló esta sesión.",
+      "declined": "{name} no pudo aceptar esta sesión. Puedes reservar otro horario.",
+      "declinedByMe": "Rechazaste esta solicitud.",
+      "expired": "Esta solicitud no se respondió a tiempo.",
+      "reason": "Motivo: {reason}",
+      "inDays": "Dentro de {count, plural, one {# día} other {# días}}",
+      "inHours": "Dentro de {count, plural, one {# hora} other {# horas}}",
+      "soon": "Empieza pronto"
+    },
+    "empty": {
+      "requests": {
+        "title": "No hay solicitudes por ahora",
+        "body": "Cuando un miembro pida reservar una sesión contigo, la solicitud aparecerá aquí."
+      },
+      "withMe": {
+        "title": "Aún no hay sesiones",
+        "body": "Las sesiones aceptadas contigo aparecerán aquí."
+      },
+      "mine": {
+        "title": "Todavía no has reservado con nadie",
+        "body": "Encuentra a un Mindsetter cuya experiencia encaje con lo que estás trabajando y reserva una sesión 1:1."
+      }
+    },
+    "accept": {
+      "title": "Aceptar esta solicitud",
+      "description": "{name} · {when}",
+      "linkLabel": "Enlace de la reunión",
+      "linkPlaceholder": "https://meet.google.com/…",
+      "linkHint": "Pega tu enlace de Google Meet, Zoom o Teams. Ambos lo recibiréis por correo. Los enlaces automáticos de Google Meet llegarán más adelante.",
+      "linkHintOwn": "Pega tu enlace de Google Meet, Zoom o Teams. Ambos lo recibiréis por correo.",
+      "saveAsDefault": "Guardar como mi enlace predeterminado",
+      "autoMeet": "Crearemos un enlace de Google Meet para esta sesión y os lo enviaremos a ambos.",
+      "useOwnLink": "Usar mi propio enlace",
+      "useAutoMeet": "Crear un enlace de Google Meet",
+      "submit": "Aceptar solicitud",
+      "back": "Volver"
+    },
+    "decline": {
+      "title": "¿Rechazar esta solicitud?",
+      "description": "{name} recibirá un aviso de que no puedes aceptar esta sesión.",
+      "reasonLabel": "Motivo (opcional)",
+      "reasonPlaceholder": "Una nota breve para {name}",
+      "submit": "Rechazar solicitud",
+      "back": "Mantener solicitud"
+    },
+    "cancel": {
+      "title": "¿Cancelar tu sesión?",
+      "requestTitle": "¿Cancelar tu solicitud?",
+      "summary": "{name} · {when}",
+      "body": "La sesión es gratuita, así que puedes cancelarla en cualquier momento antes de que empiece. {name} recibirá un aviso enseguida.",
+      "requestBody": "La solicitud se retirará y el horario quedará libre otra vez. {name} recibirá un aviso.",
+      "reasonLabel": "Motivo (opcional)",
+      "reasonPlaceholder": "Una nota breve para {name}",
+      "submit": "Cancelar sesión",
+      "requestSubmit": "Cancelar solicitud",
+      "back": "Mantener sesión",
+      "requestBack": "Mantener solicitud"
+    },
+    "tooEarly": {
+      "title": "Aún no — la sala se abre 10 minutos antes",
+      "when": "{when}, en tu hora",
+      "body": "Vuelve 10 minutos antes del inicio. El botón Unirse abrirá entonces el enlace de la reunión en una pestaña nueva.",
+      "gotIt": "Entendido"
+    },
+    "change": {
+      "title": "Cambiar la hora",
+      "suggestTitle": "Proponer otra hora",
+      "description": "{name} · {summary}",
+      "currently": "Reservada ahora",
+      "requestedTime": "Hora solicitada",
+      "moveTo": "Mover a",
+      "suggestTo": "Proponer",
+      "newDate": "Nueva fecha",
+      "newTime": "Nueva hora",
+      "chooseTime": "Elige una hora",
+      "zoneHint": "Las horas se muestran en tu zona horaria ({zone}, {offset}).",
+      "noSlots": "No hay horas libres en los próximos {days} días. Vuelve a mirar más tarde.",
+      "noteAvailability": "Solo se ofrecen horas dentro de la disponibilidad semanal.",
+      "noteTheirTime": "{name} verá las {time} ({zone}).",
+      "noteConfirm": "{name} tiene que confirmar la nueva hora antes de que cambie nada. Hasta entonces la sesión se mantiene como está.",
+      "notLooking": "¿No buscas otra hora?",
+      "cancelInstead": "Cancelar la sesión",
+      "declineInstead": "Rechazar la solicitud",
+      "keep": "Dejarla como está",
+      "back": "Volver",
+      "send": "Enviar nueva hora",
+      "sendSuggestion": "Enviar propuesta",
+      "loading": "Cargando las horas libres…",
+      "retry": "Intentarlo de nuevo"
+    },
+    "proposal": {
+      "byMe": "Has propuesto {when}. Esperando a {name}.",
+      "withdraw": "Retirar",
+      "withdrawLabel": "Retirar tu hora propuesta a {name}",
+      "fromOther": "{name} ha propuesto otra hora",
+      "now": "Ahora: {when}",
+      "expires": "Responde antes del {date}. Después la propuesta caduca y la hora se mantiene.",
+      "newTime": "Nueva hora",
+      "accept": "Aceptar nueva hora",
+      "acceptLabel": "Aceptar la nueva hora propuesta por {name}",
+      "decline": "Rechazar",
+      "declineLabel": "Rechazar la nueva hora propuesta por {name}",
+      "acceptTitle": "¿Aceptar la nueva hora?",
+      "acceptBody": "La sesión pasa a la nueva hora. Avisaremos a {name} y actualizaremos tus recordatorios.",
+      "acceptBodyRequest": "La solicitud se convierte en una sesión confirmada con {name} a la nueva hora, y ambos recibiréis el enlace de la reunión.",
+      "declineTitle": "¿Rechazar la nueva hora?",
+      "declineBody": "La sesión se mantiene a su hora actual. Avisaremos a {name}.",
+      "declineBodyRequest": "{name} no puede en la hora que pediste, así que al rechazar se cierra tu solicitud. Después podrás reservar otra hora.",
+      "declineSubmit": "Rechazar nueva hora",
+      "declineRequest": "Rechazar y cerrar solicitud",
+      "back": "Volver"
+    },
+    "after": {
+      "summary": "{topic} ({minutes} min, {date})",
+      "question": "¿Se celebró esta sesión?",
+      "hint": "Confírmalo si todo salió según lo previsto, o cuéntanos qué salió mal.",
+      "otherConfirmed": "{name} ya lo ha confirmado.",
+      "yes": "Sí, se celebró",
+      "report": "Informar de un problema",
+      "confirmedBoth": "Confirmada por ambos",
+      "confirmedByMe": "Lo confirmaste",
+      "confirmedByOther": "{name} lo confirmó",
+      "reportOpen": "Informe enviado. Lo estamos revisando.",
+      "reportTookPlace": "Resuelto: el equipo decidió que la sesión se celebró.",
+      "reportDidNotTakePlace": "Resuelto: el equipo decidió que la sesión no se celebró.",
+      "reportResolved": "Tu informe ha sido resuelto.",
+      "underReview": "Esta sesión está en revisión por el equipo de Mindsetis.",
+      "reviewYours": "Tu reseña",
+      "reviewReceived": "Reseña de {name}"
+    },
+    "review": {
+      "title": "¿Qué tal tu sesión con {name}?",
+      "rating": "Tu valoración",
+      "starsLabel": "{count, plural, one {# estrella} other {# estrellas}}",
+      "ratingOutOf": "{rating} de 5 estrellas",
+      "bodyLabel": "¿Algo que añadir? (opcional)",
+      "bodyPlaceholder": "¿Qué te resultó útil? Tus palabras ayudan a otros fundadores a elegir a la persona adecuada.",
+      "note": "Las reseñas aparecen en el perfil público del Mindsetter con tu nombre.",
+      "notNow": "Ahora no",
+      "submit": "Enviar reseña"
+    },
+    "report": {
+      "title": "¿Qué salió mal en tu sesión?",
+      "what": "¿Qué pasó?",
+      "reasons": {
+        "did_not_take_place": "La sesión no se celebró",
+        "no_show": "{name} no se presentó",
+        "technical": "Problema técnico",
+        "other": "Otra cosa"
+      },
+      "reasonRequired": "Elige qué pasó.",
+      "detailsLabel": "Cuéntanos qué pasó",
+      "detailsPlaceholder": "Describe lo que pasó para que podamos ayudarte…",
+      "note": "Lo revisaremos, normalmente en un plazo de 2 días laborables.",
+      "back": "Volver",
+      "submit": "Enviar informe"
+    },
+    "toast": {
+      "accepted": "Solicitud aceptada. Ambos recibiréis los detalles por correo.",
+      "declined": "Solicitud rechazada.",
+      "cancelled": "Cancelada.",
+      "proposed": "Tu nueva hora se ha enviado a {name}.",
+      "withdrawn": "Propuesta retirada.",
+      "timeAccepted": "Nueva hora aceptada. La sesión se ha movido.",
+      "timeDeclined": "Nueva hora rechazada.",
+      "requestClosed": "Solicitud cerrada.",
+      "confirmed": "Gracias. Hemos anotado que la sesión se celebró.",
+      "reported": "Informe enviado.",
+      "reviewed": "¡Gracias por tu reseña!"
+    },
+    "errors": {
+      "conflict": "Esto ya ha cambiado (respondida, caducada o cancelada). Hemos actualizado la lista.",
+      "forbidden": "No puedes hacer esto.",
+      "notFound": "No encontramos esta sesión.",
+      "rateLimited": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+      "generic": "Algo salió mal. Inténtalo de nuevo."
+    }
+  },
+  "notifications": {
+    "actions": {
+      "accept": "Aceptar",
+      "decline": "Rechazar",
+      "joinCall": "Unirse a la llamada"
+    },
+    "bell": {
+      "label": "Notificaciones",
+      "labelUnread": "Notificaciones, {count, plural, one {# sin leer} other {# sin leer}}"
+    },
+    "detail": {
+      "at": "{day} a las {time}",
+      "minutes": "{count} min",
+      "rating": "Valoración {rating} de 5",
+      "today": "hoy",
+      "tomorrow": "mañana",
+      "teamNote": "Nota del equipo: «{note}»"
+    },
+    "dropdown": {
+      "empty": {
+        "body": "Las solicitudes de sesión y las novedades aparecerán aquí.",
+        "title": "Estás al día"
+      },
+      "error": "No se pudieron cargar las notificaciones. Inténtalo de nuevo.",
+      "loading": "Cargando notificaciones",
+      "seeAll": "Ver todas las notificaciones",
+      "title": "Notificaciones"
+    },
+    "item": {
+      "unread": "Sin leer"
+    },
+    "page": {
+      "empty": {
+        "all": {
+          "body": "Las solicitudes de sesión, confirmaciones y recordatorios aparecerán aquí.",
+          "title": "Aún no hay notificaciones"
+        },
+        "requests": {
+          "body": "Las nuevas solicitudes de sesión y los horarios propuestos aparecerán aquí.",
+          "title": "No hay solicitudes de sesión"
+        },
+        "unread": {
+          "body": "Todo está leído.",
+          "title": "Estás al día"
+        }
+      },
+      "error": "No se pudieron cargar las notificaciones. Inténtalo de nuevo.",
+      "groups": {
+        "earlier": "Anteriores",
+        "today": "Hoy",
+        "yesterday": "Ayer"
+      },
+      "loadMore": "Cargar más",
+      "markAllRead": "Marcar todo como leído",
+      "subtitle": "Solicitudes de sesión, confirmaciones y recordatorios en un solo lugar.",
+      "tabs": {
+        "all": "Todas",
+        "requests": "Solicitudes de sesión",
+        "unread": "Sin leer"
+      },
+      "tabsLabel": "Filtrar notificaciones",
+      "title": "Notificaciones"
+    },
+    "reasons": {
+      "did_not_take_place": "La sesión no tuvo lugar",
+      "no_show": "No se presentó",
+      "other": "Otro motivo",
+      "technical": "Problema técnico"
+    },
+    "relative": {
+      "justNow": "Ahora mismo"
+    },
+    "someone": "Alguien",
+    "types": {
+      "profile_verified": {
+        "label": "Verificación",
+        "text": "Tu perfil está verificado"
+      },
+      "profile_approved": {
+        "label": "Catálogo",
+        "text": "Tu perfil ya está en Explore Mindsetis"
+      },
+      "profile_rejected": {
+        "label": "Catálogo",
+        "text": "Tu perfil no fue aprobado para el catálogo"
+      },
+      "report_received": {
+        "label": "Nueva denuncia",
+        "text": "{name} denunció una sesión"
+      },
+      "report_resolved": {
+        "label": "Denuncia revisada",
+        "text": "{outcome, select, took_place {Tu denuncia fue revisada: la sesión tuvo lugar} did_not_take_place {Tu denuncia fue revisada: la sesión no tuvo lugar} other {Tu denuncia fue revisada}}"
+      },
+      "review_received": {
+        "label": "Nueva reseña",
+        "text": "{name} te dejó una reseña"
+      },
+      "session_accepted": {
+        "label": "Confirmada",
+        "text": "{name} confirmó tu sesión"
+      },
+      "session_cancelled": {
+        "label": "Cancelada",
+        "text": "{by, select, team {Mindsetis canceló tu sesión} other {{name} canceló la sesión}}"
+      },
+      "session_declined": {
+        "label": "Rechazada",
+        "text": "{name} rechazó tu solicitud"
+      },
+      "session_expired": {
+        "label": "Caducada",
+        "text": "{as, select, mindsetter {La solicitud de {name} caducó} other {{name} no respondió a tu solicitud a tiempo}}"
+      },
+      "session_follow_up": {
+        "label": "¿Qué tal fue?",
+        "text": "¿Qué tal fue tu sesión con {name}?",
+        "detail": "Confirma que tuvo lugar o deja una reseña"
+      },
+      "session_request": {
+        "label": "Solicitud de sesión",
+        "text": "{name} quiere reservar contigo"
+      },
+      "session_starts_soon": {
+        "label": "Empieza pronto",
+        "text": "La sesión con {name} empieza {when}",
+        "textStarted": "La sesión con {name} ya empezó",
+        "textUnknown": "La sesión con {name} empieza pronto"
+      },
+      "time_accepted": {
+        "label": "Horario confirmado",
+        "text": "{name} aceptó el nuevo horario"
+      },
+      "time_declined": {
+        "label": "Horario rechazado",
+        "text": "{name} rechazó el nuevo horario"
+      },
+      "time_expired": {
+        "label": "Horario caducado",
+        "text": "El horario propuesto con {name} caducó"
+      },
+      "time_proposed": {
+        "label": "Nuevo horario propuesto",
+        "text": "{name} propuso un nuevo horario"
+      }
+    },
+    "state": {
+      "accepted": "Aceptada",
+      "declined": "Rechazada",
+      "expired": "Caducada",
+      "cancelled": "Cancelada",
+      "withdrawn": "Retirada",
+      "answered": "Respondida"
+    }
+  },
+  "booking": {
+    "metaTitle": "Reservar una sesión",
+    "stepCounter": "{current} / {total}",
+    "stepLabel": "Paso {current} de {total}",
+    "backToProfile": "Volver al perfil",
+    "back": "Atrás",
+    "backToCatalog": "Volver al catálogo",
+    "freeSession": "Sesión 1:1 gratuita",
+    "loading": "Detectando tu zona horaria…",
+    "step1": {
+      "title": "Elige fecha y hora",
+      "duration": "Duración",
+      "minutes": "{count} min",
+      "timeZone": "Zona horaria",
+      "timeZoneHint": "{name} está en {city} ({offset}). Todas las horas se muestran en tu zona horaria.",
+      "date": "Fecha",
+      "openCalendar": "Abrir calendario completo",
+      "closeCalendar": "Ocultar calendario",
+      "dimmedHint": "Los días atenuados no tienen horarios libres.",
+      "previousDays": "Mostrar días anteriores",
+      "nextDays": "Mostrar días siguientes",
+      "availableTimes": "Horarios disponibles · {date}",
+      "morning": "Mañana",
+      "afternoon": "Tarde",
+      "evening": "Noche",
+      "noSlotsMorning": "No hay horarios disponibles por la mañana.",
+      "noSlotsAfternoon": "No hay horarios disponibles por la tarde.",
+      "noSlotsEvening": "No hay horarios disponibles por la noche.",
+      "noSlotsAtAll": "No hay horarios libres en los próximos {days} días para esta duración. Prueba con otra duración o vuelve más tarde.",
+      "continue": "Continuar",
+      "pickATime": "Elige un horario para continuar."
+    },
+    "calendar": {
+      "label": "Elige una fecha",
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "withSlots": "Días con horarios libres",
+      "summary": "{date} · horas en {offset}",
+      "done": "Listo"
+    },
+    "step2": {
+      "title": "¿De qué se trata?",
+      "topic": "Tema",
+      "topicRequired": "Elige un tema.",
+      "request": "Tu solicitud",
+      "requestPlaceholder": "Preparo una presentación para una Serie A y me encantaría una segunda opinión…",
+      "characters": "{count} / {max}",
+      "continue": "Continuar"
+    },
+    "step3": {
+      "title": "Confirma tu solicitud",
+      "summary": "Resumen de la reserva",
+      "free": "Gratis",
+      "note": "Esta sesión es gratuita, así que no hay nada que pagar. {name} confirmará tu solicitud y recibirás un correo con el enlace de la reunión cuando la acepte.",
+      "send": "Enviar solicitud",
+      "sending": "Enviando…"
+    },
+    "errors": {
+      "conflict": "Este horario acaba de ocuparse. Elige otro horario.",
+      "rateLimited": "Ya tienes una solicitud esperando a este Mindsetter, demasiadas solicitudes pendientes o has llegado al límite de hoy. Revisa Mis reservas.",
+      "notFound": "Este Mindsetter acaba de dejar de aceptar solicitudes.",
+      "forbidden": "Tu cuenta no puede reservar sesiones en este momento.",
+      "unauthenticated": "Tu sesión ha caducado. Inicia sesión de nuevo para reservar.",
+      "generic": "Algo salió mal y tu solicitud no se envió. Inténtalo de nuevo."
+    },
+    "sent": {
+      "eyebrow": "Solicitud enviada",
+      "title": "¡Todo listo: solicitud enviada!",
+      "body": "Hemos avisado a {name}. Recibirás un correo cuando responda. Si acepta, el correo incluirá el enlace de la reunión.",
+      "another": "Buscar otro Mindsetter",
+      "viewBookings": "Ver en Mis reservas"
+    },
+    "gate": {
+      "profileTitle": "Termina tu perfil para reservar",
+      "profileBody": "Completa primero tu perfil de Member y después podrás solicitar sesiones con Mindsetters.",
+      "profileCta": "Continuar con mi perfil",
+      "restrictedTitle": "La reserva no está disponible ahora",
+      "restrictedBody": "Tu cuenta no puede reservar sesiones en este momento. Contacta con soporte si crees que es un error.",
+      "restrictedCta": "Contactar con soporte",
+      "unavailableTitle": "No acepta solicitudes ahora",
+      "unavailableBody": "Este Mindsetter no acepta solicitudes de sesiones gratuitas en este momento. Vuelve a intentarlo más tarde.",
+      "unavailableCta": "Volver al perfil",
+      "pendingTitle": "Tu solicitud espera respuesta",
+      "pendingBody": "Ya enviaste una solicitud a este Mindsetter. Recibirás un email en cuanto la acepte o la rechace; después podrás volver a reservar con él.",
+      "pendingCta": "Ver en Mis reservas"
     }
   },
   "memberProfileReadyDialog": {
@@ -1759,7 +2367,15 @@
     "catalogRequestRequired": "Cuéntanos qué estás buscando.",
     "catalogRequestMax": "La solicitud no puede superar los {max} caracteres.",
     "socialProfileInvalid": "Introduce un enlace de LinkedIn o Instagram, o un @usuario.",
-    "socialProfileMax": "El perfil no puede superar los {max} caracteres."
+    "socialProfileMax": "El perfil no puede superar los {max} caracteres.",
+    "meetingUrlInvalid": "Introduce un enlace completo https:// de Google Meet, Zoom, Microsoft Teams, Webex, Whereby o Jitsi.",
+    "meetingAutoFailed": "No hemos podido crear un enlace de Google Meet ahora. Añade tu propio enlace de reunión para aceptar.",
+    "sessionRequestRequired": "Cuéntale al Mindsetter en qué quieres trabajar.",
+    "sessionRequestMax": "Tu solicitud no puede superar los {max} caracteres.",
+    "reportMax": "Máximo {max} caracteres.",
+    "reportDetailsRequired": "Cuéntanos un poco más sobre lo que pasó (al menos 10 caracteres).",
+    "reviewRatingRequired": "Elige una valoración de 1 a 5 estrellas.",
+    "reviewMax": "La reseña puede tener como máximo {max} caracteres."
   },
   "legal": {
     "breadcrumb": {

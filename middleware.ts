@@ -129,7 +129,7 @@ function createRequestSupabase(request: NextRequest, response: NextResponse) {
   );
 }
 
-/** True when `userId` has a row in `staff_roles` (admin or moderator). */
+/** True when `userId` has a row in `staff_roles` (any team role). */
 async function isStaffUser(
   request: NextRequest,
   response: NextResponse,

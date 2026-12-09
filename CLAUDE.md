@@ -46,7 +46,7 @@ push notifications, advanced analytics/referrals.
 | Cache / rate-limit | Upstash Redis |
 | Email | Resend (transactional + reminders) |
 | Payments | Stripe Connect (destination charges, delayed transfers) |
-| Video | Google Calendar API → auto Google Meet links |
+| Video | Google Meet REST API → auto Google Meet links (open rooms; spec named the Calendar API — see `docs/google-meet.md`) |
 | Hosting | Vercel (Next.js) + Supabase Cloud |
 | AI search | OpenAI embeddings + pgvector cosine search + LLM interpretation |
 | Design | Figma — read-only via `figma-mcp-go` MCP (plugin bridge to the open Desktop file); design → code only |

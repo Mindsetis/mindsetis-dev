@@ -19,6 +19,7 @@ import {
   ViewProfileIcon,
 } from '@/components/icons/cabinet-nav-icons';
 import { AccountAvatar } from '@/components/layout/AccountAvatar';
+import { NotificationsNavIcon } from '@/components/notifications/NotificationsNavIcon';
 import {
   Dialog,
   DialogCloseButton,
@@ -40,8 +41,12 @@ export type AccountSheetProps = {
   isSigningOut: boolean;
   /** Opens the Help & Support dialog (owned by `AccountMenu`, which renders it outside this sheet). */
   onOpenHelp: () => void;
-  /** Shows the "Admin panel" row (admin role only; the panel re-checks it). */
-  isAdmin?: boolean;
+  /** Shows the "Admin panel" row (any team role; the panel re-checks it). */
+  canOpenAdmin?: boolean;
+  /** Mindsetter: requests waiting for an answer — badge on the Bookings row. */
+  openRequests?: number;
+  /** Unread notifications — badge on the Notifications row (the header bell is desktop-only). */
+  unreadNotifications?: number;
   /** The avatar button; rendered as the sheet's trigger. */
   trigger: ReactNode;
 };
@@ -61,6 +66,9 @@ type SheetRowBaseProps = {
   /** Set together with `disabled`: which unbuilt feature this row leads to. */
   feature?: NotYetAvailableFeature;
   destructive?: boolean;
+  /** Count pill on the right (hidden when 0) and its screen-reader text. */
+  badge?: number;
+  badgeLabel?: string;
 };
 
 /**
@@ -88,6 +96,8 @@ function SheetRow({
   feature,
   destructive,
   closeSheet,
+  badge,
+  badgeLabel,
 }: SheetRowProps) {
   const className = cn(
     'flex h-[54px] w-full items-center gap-3 px-4 text-base font-medium transition-colors',
@@ -99,6 +109,17 @@ function SheetRow({
     <>
       <span className={cn('flex shrink-0 items-center', disabled && 'opacity-45')}>{icon}</span>
       <span className="flex-1 text-left">{label}</span>
+      {badge ? (
+        <>
+          <span
+            aria-hidden="true"
+            className="rounded-[4px] bg-primary px-1.5 py-0.5 text-[11px] leading-none font-medium text-primary-foreground"
+          >
+            {badge}
+          </span>
+          {badgeLabel ? <span className="sr-only">{badgeLabel}</span> : null}
+        </>
+      ) : null}
       {/* The inline "Coming soon" label is gone: tapping the row now opens the same explanation
           the desktop sidebar shows (Release-1 B1). That also retires the reason this label
           existed — the old desktop affordance was a hover tooltip, which a touch screen never
@@ -150,10 +171,9 @@ const NAV_ICON = 'size-[21px] shrink-0';
  * header avatar opens this sheet, and it is the only way to move between cabinet sections on a
  * phone, which is why it lists all six of them rather than the three the desktop dropdown shows.
  *
- * Three of those six have no page yet (Overview, Bookings, Earnings); they render inert, and
+ * Two of those six have no page yet (Overview, Earnings); they render inert, and
  * tapping one explains what that section will do (`NotYetAvailable`), mirroring the desktop
- * sidebar's treatment. The design also draws a "5" count badge on Bookings — that is mock data
- * with nothing behind it, so it is left out rather than hardcoded.
+ * sidebar's treatment. Bookings carries the count of open session requests (Mindsetters only).
  *
  * Built on `Dialog` (not `DropdownMenu`): this is a modal surface with a scrim and its own close
  * button, and it needs the focus trap Dialog gives.
@@ -168,7 +188,9 @@ export function AccountSheet({
   isSigningOut,
   onOpenHelp,
   trigger,
-  isAdmin = false,
+  canOpenAdmin = false,
+  openRequests = 0,
+  unreadNotifications = 0,
 }: AccountSheetProps) {
   const t = useTranslations('nav.accountMenu');
   const tAdmin = useTranslations('admin.nav');
@@ -233,8 +255,18 @@ export function AccountSheet({
           <SheetRow
             icon={<BookingsIcon active className={NAV_ICON} />}
             label={tNav('items.bookings')}
-            disabled
-            feature="bookings"
+            href="/dashboard/bookings"
+            closeSheet={closeSheet}
+            badge={accountType === 'mindsetter' ? openRequests : 0}
+            badgeLabel={tNav('bookingsBadge', { count: openRequests })}
+          />
+          <SheetRow
+            icon={<NotificationsNavIcon active className={NAV_ICON} />}
+            label={tNav('items.notifications')}
+            href="/dashboard/notifications"
+            closeSheet={closeSheet}
+            badge={unreadNotifications}
+            badgeLabel={tNav('notificationsBadge', { count: unreadNotifications })}
           />
           {accountType === 'mindsetter' ? (
             <>
@@ -257,7 +289,7 @@ export function AccountSheet({
               Settings / Help & Support / Log out. */}
           <Divider />
 
-          {isAdmin ? (
+          {canOpenAdmin ? (
             <SheetRow
               icon={<ShieldCheck className={NAV_ICON} aria-hidden="true" />}
               label={tAdmin('menuLink')}

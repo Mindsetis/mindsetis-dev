@@ -2,7 +2,10 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { cache } from 'react';
 
-import { MindsetterProfileView } from '@/components/profile/MindsetterProfileView';
+import {
+  MindsetterProfileView,
+  type MindsetterReviewCard,
+} from '@/components/profile/MindsetterProfileView';
 import { localePath } from '@/i18n/routing';
 import { getSessionContext, getStaffRole } from '@/lib/auth/guards';
 import { siteUrl } from '@/lib/auth/site-url';
@@ -12,8 +15,11 @@ import {
   SETUP_PREVIEW_VALUE,
 } from '@/lib/mindsetter-onboarding/blocks';
 import { resolveIndustryLabels } from '@/lib/profile/industry-labels';
+import { SESSION_RULES, withinDaysAfterEnd } from '@/lib/sessions/rules';
+import { loadBookableMindsetter } from '@/lib/sessions/server';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createServiceClient } from '@/lib/supabase/service';
+import type { Database } from '@/lib/supabase/types.gen';
 import { type Expertise, PROMO_THUMBNAIL_PATH } from '@/lib/validation/mindsetter';
 
 type MindsetterProfilePageProps = {
@@ -174,6 +180,78 @@ async function resolveSignedUrls(
 }
 
 /**
+ * Public reviews through the SECURITY DEFINER RPC (the table itself is not publicly readable; the
+ * RPC returns nothing for a Mindsetter who is not public). Mapped to the card shape the view uses.
+ */
+async function loadPublicReviews(mindsetterId: string): Promise<MindsetterReviewCard[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('public_mindsetter_reviews', {
+    p_mindsetter: mindsetterId,
+  });
+  if (error || !data) {
+    if (error) console.error('[mindsetters/[username]] reviews failed:', error);
+    return [];
+  }
+  const rows = data as Database['public']['Functions']['public_mindsetter_reviews']['Returns'];
+  return rows.map((row) => {
+    const jobTitle = row.author_job_title?.trim() ?? '';
+    const company = row.author_company?.trim() ?? '';
+    const username = row.author_username?.trim() ?? '';
+    return {
+      id: row.id,
+      name: row.author_name?.trim() || '—',
+      role: [jobTitle, company].filter(Boolean).join(' · '),
+      quote: row.body?.trim() ?? '',
+      rating: Math.min(5, Math.max(1, Math.round(row.rating))),
+      verified: Boolean(row.author_verified),
+      avatarUrl: row.author_avatar_url?.trim() || null,
+      authorHref: username ? `/members/${username}` : null,
+    };
+  });
+}
+
+/**
+ * `/dashboard/bookings?...&do=review` for the signed-in viewer's soonest-ended session with this
+ * Mindsetter that can still be reviewed (completed, or accepted and already over; ended within
+ * `reviewWindowDays`; not reviewed yet), else null. Uses the viewer's own client — RLS lets a
+ * participant read their sessions and an author read their own reviews. Guests get null.
+ */
+async function findReviewableSessionHref(mindsetterId: string): Promise<string | null> {
+  const session = await getSessionContext();
+  if (!session || session.user.id === mindsetterId) return null;
+
+  const supabase = await createClient();
+  const nowMs = Date.now();
+  const windowStart = new Date(nowMs - SESSION_RULES.reviewWindowDays * 86_400_000).toISOString();
+  const { data: sessions } = await supabase
+    .from('sessions')
+    .select('id, status, ends_at')
+    .eq('booker_id', session.user.id)
+    .eq('mindsetter_id', mindsetterId)
+    .in('status', ['completed', 'scheduled'])
+    .gte('ends_at', windowStart)
+    .lte('ends_at', new Date(nowMs).toISOString())
+    .order('ends_at', { ascending: true });
+
+  const candidates = (sessions ?? []).filter(
+    (row) => row.ends_at && withinDaysAfterEnd(row.ends_at, SESSION_RULES.reviewWindowDays, nowMs),
+  );
+  if (candidates.length === 0) return null;
+
+  const { data: reviewed } = await supabase
+    .from('session_reviews')
+    .select('session_id')
+    .eq('author_id', session.user.id)
+    .in(
+      'session_id',
+      candidates.map((row) => row.id),
+    );
+  const reviewedIds = new Set((reviewed ?? []).map((row) => row.session_id));
+  const target = candidates.find((row) => !reviewedIds.has(row.id));
+  return target ? `/dashboard/bookings?tab=mine&session=${target.id}&do=review` : null;
+}
+
+/**
  * KNOWN LIMITATION (carried over from `/members/[username]`, stage 1.6 — not a new issue, same
  * deferred fix applies): `notFound()` for a nonexistent/non-visible username renders the correct
  * not-found UI but returns HTTP 200 instead of 404, because the app-wide `app/[locale]/
@@ -229,6 +307,19 @@ export default async function MindsetterProfilePage({
     (Array.isArray(query.from) ? query.from[0] : query.from) === SETUP_PREVIEW_VALUE;
   const setupBackHref =
     isOwner && fromSetup ? buildShineHref(parseBlocksParam({ blocks: query.blocks }).blocks) : null;
+
+  // Free-session booking (`docs/sessions-step1.md`): the Book buttons become real links only when
+  // this Mindsetter takes free requests right now (bookings on, free, hours set). The owner never
+  // books themselves, and the cheap `session_type` check spares the extra reads for paid pages.
+  const bookHref =
+    !isOwner && sessionSettings?.session_type === 'free' && (await loadBookableMindsetter(username))
+      ? `/mindsetters/${username}/book`
+      : null;
+
+  const [reviews, leaveReviewHref] = await Promise.all([
+    loadPublicReviews(profile.id),
+    isOwner ? null : findReviewableSessionHref(profile.id),
+  ]);
 
   const roles = Array.isArray(mindsetterProfile?.roles) ? mindsetterProfile.roles : [];
   const superpowers = Array.isArray(mindsetterProfile?.superpowers)
@@ -294,6 +385,9 @@ export default async function MindsetterProfilePage({
       shareUrl={shareUrl}
       isOwner={isOwner}
       setupBackHref={setupBackHref}
+      bookHref={bookHref}
+      reviews={reviews}
+      leaveReviewHref={leaveReviewHref}
       t={t}
       profile={{
         username: profile.username,

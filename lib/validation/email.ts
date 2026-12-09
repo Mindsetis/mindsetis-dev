@@ -138,6 +138,92 @@ export const supportRequestEmailPropsSchema = z.object({
 });
 export type SupportRequestEmailProps = z.infer<typeof supportRequestEmailPropsSchema>;
 
+/** What happened to a free 1:1 session (`docs/sessions-step1.md`). */
+export const SESSION_NOTICE_KINDS = [
+  'request',
+  'accepted',
+  'declined',
+  'cancelled',
+  'reminder_24h',
+  'reminder_1h',
+  // Step 2 (`docs/sessions-step2.md`).
+  'time_proposed',
+  'time_accepted',
+  'time_declined',
+  'follow_up',
+  'review_received',
+  'cancelled_by_admin',
+] as const;
+export type SessionNoticeKind = (typeof SESSION_NOTICE_KINDS)[number];
+
+/**
+ * `session_notice` template props — every email about a free 1:1 session, one template with a
+ * `kind` (01.12.2026). `whenLabel` is pre-formatted by the sender in the RECIPIENT's time zone
+ * ("Tue, 8 Dec 2026, 18:00 (Europe/Kyiv)"), so the template never does date maths. `message` is
+ * the booker's request text (request email only); `meetingUrl` only once the session is accepted.
+ */
+export const sessionNoticeEmailPropsSchema = z.object({
+  kind: z.enum(SESSION_NOTICE_KINDS),
+  recipientName: z.string().trim().min(1).max(200).optional(),
+  otherName: z.string().trim().min(1).max(200),
+  whenLabel: z.string().trim().min(1).max(160),
+  durationMin: z.number().int().min(15).max(240),
+  topic: z.string().trim().max(200).optional(),
+  message: z.string().trim().max(1000).optional(),
+  meetingUrl: httpUrlSchema.optional(),
+  actionUrl: httpUrlSchema,
+  /** Step 2: the proposed time (`time_proposed`), pre-formatted like `whenLabel`. */
+  newWhenLabel: z.string().trim().min(1).max(160).optional(),
+  /** Step 2: the star rating of a new review (`review_received`). */
+  rating: z.number().int().min(1).max(5).optional(),
+  /** Step 2: review text (`review_received`) or the team's reason (`cancelled_by_admin`). */
+  note: z.string().trim().max(1000).optional(),
+});
+export type SessionNoticeEmailProps = z.infer<typeof sessionNoticeEmailPropsSchema>;
+
+/** What the team is told about (`team_notice`, 09.12.2026). */
+export const TEAM_NOTICE_KINDS = [
+  'catalog_request',
+  'ambassador_application',
+  'session_report',
+  'profile_review',
+] as const;
+export type TeamNoticeKind = (typeof TEAM_NOTICE_KINDS)[number];
+
+/**
+ * `team_notice` template props — an internal email to the team inbox (`TEAM_INBOX_EMAIL`) about
+ * something waiting in the admin panel. English only, like the admin panel. `rows` are label /
+ * value pairs shown as a small table; `message` is the person's own text, if any; `actionUrl`
+ * opens the right admin page.
+ */
+export const teamNoticeEmailPropsSchema = z.object({
+  kind: z.enum(TEAM_NOTICE_KINDS),
+  rows: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).max(60),
+        value: z.string().trim().min(1).max(500),
+      }),
+    )
+    .max(12),
+  message: z.string().trim().max(5000).optional(),
+  actionUrl: httpUrlSchema,
+});
+export type TeamNoticeEmailProps = z.infer<typeof teamNoticeEmailPropsSchema>;
+
+/**
+ * `profile_review` template props — tells a person the team approved their profile for the
+ * catalog or did not (`docs/moderation-order-roles.md`). `note` is the team's reason for a
+ * rejection, shown as written.
+ */
+export const profileReviewEmailPropsSchema = z.object({
+  decision: z.enum(['approved', 'rejected']),
+  recipientName: z.string().trim().min(1).max(200).optional(),
+  note: z.string().trim().max(1000).optional(),
+  actionUrl: httpUrlSchema,
+});
+export type ProfileReviewEmailProps = z.infer<typeof profileReviewEmailPropsSchema>;
+
 /**
  * `template_key` -> props-schema map. The single source of truth for which template
  * keys exist; `lib/email/registry.tsx` maps the same keys to renderers, and
@@ -151,6 +237,9 @@ export const emailTemplatePropsSchema = {
   welcome: welcomeEmailPropsSchema,
   ambassador_application: ambassadorApplicationEmailPropsSchema,
   support_request: supportRequestEmailPropsSchema,
+  session_notice: sessionNoticeEmailPropsSchema,
+  team_notice: teamNoticeEmailPropsSchema,
+  profile_review: profileReviewEmailPropsSchema,
 } as const;
 
 export type EmailTemplateKey = keyof typeof emailTemplatePropsSchema;

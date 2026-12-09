@@ -55,6 +55,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           applicant_type: string
           communities?: string | null
@@ -105,6 +106,7 @@ export type Database = {
           starts_at: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           ends_at: string
@@ -133,6 +135,39 @@ export type Database = {
           },
         ]
       }
+      catalog_pins: {
+        Row: {
+          created_at: string | null
+          kind: string
+          position: number
+          profile_id: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          kind: string
+          position: number
+          profile_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          kind?: string
+          position?: number
+          profile_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalog_pins_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       catalog_requests: {
         Row: {
           catalog_context: string | null
@@ -146,6 +181,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           catalog_context?: string | null
           created_at?: string
@@ -188,6 +224,7 @@ export type Database = {
           id: string
           message_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detail?: Json | null
@@ -233,6 +270,7 @@ export type Database = {
           to_name: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -283,6 +321,7 @@ export type Database = {
           updated_at: string
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -307,6 +346,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           event_id: string
@@ -360,6 +400,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           access_mode?: string | null
           address?: string | null
@@ -421,6 +462,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin1_code: string
           country_code: string
@@ -460,6 +502,7 @@ export type Database = {
           timezone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin1_code?: string | null
           ascii_name: string
@@ -504,6 +547,7 @@ export type Database = {
           phone_code: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           continent?: string | null
           created_at?: string
@@ -527,15 +571,16 @@ export type Database = {
       homepage_blocks: {
         Row: {
           block: string
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           id: string
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           block: string
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           updated_at?: string
@@ -543,7 +588,7 @@ export type Database = {
         }
         Update: {
           block?: string
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           updated_at?: string
@@ -560,6 +605,7 @@ export type Database = {
           social_link: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -586,6 +632,7 @@ export type Database = {
           registered: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -622,6 +669,7 @@ export type Database = {
           video_blog: Json | null
           wins: Json | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           fckups?: Json | null
@@ -678,6 +726,7 @@ export type Database = {
           locale: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -694,6 +743,91 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          created_at: string | null
+          dedup_key: string | null
+          id: string
+          payload: NonNullable<Json>
+          read_at: string | null
+          type: string
+          updated_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          dedup_key?: string | null
+          id?: string
+          payload?: NonNullable<Json>
+          read_at?: string | null
+          type: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          dedup_key?: string | null
+          id?: string
+          payload?: NonNullable<Json>
+          read_at?: string | null
+          type?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_catalog_reviews: {
+        Row: {
+          created_at: string | null
+          note: string | null
+          profile_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          note?: string | null
+          profile_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          note?: string | null
+          profile_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_catalog_reviews_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_catalog_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           about: string | null
@@ -703,6 +837,7 @@ export type Database = {
           avatar_original_path: string | null
           avatar_url: string | null
           bio: string | null
+          catalog_status: string
           city: string | null
           city_geoname_id: number | null
           company: string | null
@@ -735,6 +870,7 @@ export type Database = {
           verification_deadline: string | null
           verification_status: string
         }
+        ComputedFields: never
         Insert: {
           about?: string | null
           access_restricted?: boolean
@@ -743,6 +879,7 @@ export type Database = {
           avatar_original_path?: string | null
           avatar_url?: string | null
           bio?: string | null
+          catalog_status?: string
           city?: string | null
           city_geoname_id?: number | null
           company?: string | null
@@ -783,6 +920,7 @@ export type Database = {
           avatar_original_path?: string | null
           avatar_url?: string | null
           bio?: string | null
+          catalog_status?: string
           city?: string | null
           city_geoname_id?: number | null
           company?: string | null
@@ -832,6 +970,179 @@ export type Database = {
           },
         ]
       }
+      session_meeting_links: {
+        Row: {
+          created_at: string | null
+          meeting_url: string
+          mindsetter_id: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          meeting_url: string
+          mindsetter_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          meeting_url?: string
+          mindsetter_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_meeting_links_mindsetter_id_fkey"
+            columns: ["mindsetter_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_reports: {
+        Row: {
+          created_at: string | null
+          details: string | null
+          id: string
+          outcome: string | null
+          reason: string
+          reporter_id: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          session_id: string
+          status: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          details?: string | null
+          id?: string
+          outcome?: string | null
+          reason: string
+          reporter_id: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          session_id: string
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          details?: string | null
+          id?: string
+          outcome?: string | null
+          reason?: string
+          reporter_id?: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          session_id?: string
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_reports_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_reports_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_reviews: {
+        Row: {
+          author_id: string
+          body: string | null
+          created_at: string | null
+          hidden_at: string | null
+          hidden_by: string | null
+          hidden_reason: string | null
+          id: string
+          is_hidden: boolean
+          mindsetter_id: string
+          rating: number
+          session_id: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body?: string | null
+          created_at?: string | null
+          hidden_at?: string | null
+          hidden_by?: string | null
+          hidden_reason?: string | null
+          id?: string
+          is_hidden?: boolean
+          mindsetter_id: string
+          rating: number
+          session_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          author_id?: string
+          body?: string | null
+          created_at?: string | null
+          hidden_at?: string | null
+          hidden_by?: string | null
+          hidden_reason?: string | null
+          id?: string
+          is_hidden?: boolean
+          mindsetter_id?: string
+          rating?: number
+          session_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_reviews_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_reviews_hidden_by_fkey"
+            columns: ["hidden_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_reviews_mindsetter_id_fkey"
+            columns: ["mindsetter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_reviews_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       session_settings: {
         Row: {
           accepts_bookings: boolean
@@ -845,8 +1156,9 @@ export type Database = {
           timezone: string | null
           topics: string[] | null
           updated_at: string | null
-          weekly_availability: Json
+          weekly_availability: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           accepts_bookings?: boolean
           created_at?: string | null
@@ -859,7 +1171,7 @@ export type Database = {
           timezone?: string | null
           topics?: string[] | null
           updated_at?: string | null
-          weekly_availability?: Json
+          weekly_availability?: NonNullable<Json>
         }
         Update: {
           accepts_bookings?: boolean
@@ -873,7 +1185,7 @@ export type Database = {
           timezone?: string | null
           topics?: string[] | null
           updated_at?: string | null
-          weekly_availability?: Json
+          weekly_availability?: NonNullable<Json>
         }
         Relationships: [
           {
@@ -885,51 +1197,149 @@ export type Database = {
           },
         ]
       }
+      session_time_proposals: {
+        Row: {
+          created_at: string | null
+          ends_at: string
+          expires_at: string
+          id: string
+          meet_url: string | null
+          proposed_by: string
+          responded_at: string | null
+          session_id: string
+          starts_at: string
+          status: string
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          ends_at: string
+          expires_at: string
+          id?: string
+          meet_url?: string | null
+          proposed_by: string
+          responded_at?: string | null
+          session_id: string
+          starts_at: string
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          ends_at?: string
+          expires_at?: string
+          id?: string
+          meet_url?: string | null
+          proposed_by?: string
+          responded_at?: string | null
+          session_id?: string
+          starts_at?: string
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_time_proposals_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "session_time_proposals_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sessions: {
         Row: {
+          booker_confirmed_at: string | null
           booker_id: string | null
+          booker_timezone: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
           confirmed_by_booker: boolean | null
           confirmed_by_mindsetter: boolean | null
           created_at: string | null
+          duration_min: number | null
+          ends_at: string | null
+          expires_at: string | null
           hold_until: string | null
           id: string
           meet_url: string | null
+          mindsetter_confirmed_at: string | null
           mindsetter_id: string | null
           price_cents: number | null
+          request_message: string | null
+          reschedule_count: number
+          responded_at: string | null
           session_type: string
           slot_id: string | null
+          starts_at: string | null
           status: string
           topic: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
+          booker_confirmed_at?: string | null
           booker_id?: string | null
+          booker_timezone?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           confirmed_by_booker?: boolean | null
           confirmed_by_mindsetter?: boolean | null
           created_at?: string | null
+          duration_min?: number | null
+          ends_at?: string | null
+          expires_at?: string | null
           hold_until?: string | null
           id?: string
           meet_url?: string | null
+          mindsetter_confirmed_at?: string | null
           mindsetter_id?: string | null
           price_cents?: number | null
+          request_message?: string | null
+          reschedule_count?: number
+          responded_at?: string | null
           session_type: string
           slot_id?: string | null
+          starts_at?: string | null
           status?: string
           topic?: string | null
           updated_at?: string | null
         }
         Update: {
+          booker_confirmed_at?: string | null
           booker_id?: string | null
+          booker_timezone?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           confirmed_by_booker?: boolean | null
           confirmed_by_mindsetter?: boolean | null
           created_at?: string | null
+          duration_min?: number | null
+          ends_at?: string | null
+          expires_at?: string | null
           hold_until?: string | null
           id?: string
           meet_url?: string | null
+          mindsetter_confirmed_at?: string | null
           mindsetter_id?: string | null
           price_cents?: number | null
+          request_message?: string | null
+          reschedule_count?: number
+          responded_at?: string | null
           session_type?: string
           slot_id?: string | null
+          starts_at?: string | null
           status?: string
           topic?: string | null
           updated_at?: string | null
@@ -938,6 +1348,13 @@ export type Database = {
           {
             foreignKeyName: "sessions_booker_id_fkey"
             columns: ["booker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sessions_cancelled_by_fkey"
+            columns: ["cancelled_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -963,17 +1380,18 @@ export type Database = {
           action: string
           actor_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           target_ref: string | null
           target_user_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           target_ref?: string | null
           target_user_id?: string | null
@@ -983,7 +1401,7 @@ export type Database = {
           action?: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           target_ref?: string | null
           target_user_id?: string | null
@@ -998,6 +1416,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           role: string
@@ -1017,8 +1436,51 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_cancel_session: {
+        Args: { p_reason: string; p_session: string }
+        Returns: {
+          booker_id: string
+          booker_timezone: string
+          duration_min: number
+          ends_at: string
+          id: string
+          mindsetter_id: string
+          starts_at: string
+          topic: string
+        }[]
+      }
+      admin_resolve_session_reports: {
+        Args: { p_note: string; p_outcome: string; p_session: string }
+        Returns: {
+          booker_id: string
+          mindsetter_id: string
+          outcome: string
+          reporter_ids: string[]
+          session_id: string
+        }[]
+      }
+      admin_review_profile: {
+        Args: { p_decision: string; p_note?: string; p_user_id: string }
+        Returns: Json
+      }
+      admin_set_catalog_pins: {
+        Args: { p_ids: string[]; p_kind: string }
+        Returns: undefined
+      }
+      admin_set_industry_custom_status: {
+        Args: { p_status: string; p_user_id: string }
+        Returns: string
+      }
+      admin_set_page_published: {
+        Args: { p_published: boolean; p_user_id: string }
+        Returns: string
+      }
+      admin_set_review_hidden: {
+        Args: { p_hidden: boolean; p_reason: string; p_review: string }
+        Returns: undefined
+      }
       admin_set_role: {
-        Args: { p_admin: boolean; p_user_id: string }
+        Args: { p_role: string; p_user_id: string }
         Returns: string
       }
       avatar_crop_valid: { Args: { c: Json }; Returns: boolean }
@@ -1040,6 +1502,7 @@ export type Database = {
           p_languages?: string[]
           p_limit?: number
           p_offset?: number
+          p_pinned_first?: boolean
           p_search?: string
         }
         Returns: {
@@ -1118,7 +1581,10 @@ export type Database = {
         Args: { p_email: string }
         Returns: boolean
       }
-      expire_unverified_access: { Args: never; Returns: undefined }
+      expire_unverified_access: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       industries_valid: { Args: { arr: string[] }; Returns: boolean }
       is_admin: { Args: { uid: string }; Returns: boolean }
       is_mindsetter: { Args: { uid: string }; Returns: boolean }
@@ -1126,6 +1592,25 @@ export type Database = {
       is_staff: { Args: { uid: string }; Returns: boolean }
       is_valid_weekly_availability: { Args: { data: Json }; Returns: boolean }
       is_verified_member: { Args: { uid: string }; Returns: boolean }
+      mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number }
+      my_catalog_review: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          note: string
+          ready: boolean
+          status: string
+        }[]
+      }
+      notify_user: {
+        Args: {
+          p_dedup?: string
+          p_payload: Json
+          p_type: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      profile_catalog_ready: { Args: { uid: string }; Returns: boolean }
       public_member_page: {
         Args: { p_username: string }
         Returns: {
@@ -1149,6 +1634,21 @@ export type Database = {
           verification_status: string
         }[]
       }
+      public_mindsetter_reviews: {
+        Args: { p_limit?: number; p_mindsetter: string }
+        Returns: {
+          author_avatar_url: string
+          author_company: string
+          author_job_title: string
+          author_name: string
+          author_username: string
+          author_verified: boolean
+          body: string
+          created_at: string
+          id: string
+          rating: number
+        }[]
+      }
       search_cities: {
         Args: { p_country?: string; p_limit?: number; p_query: string }
         Returns: {
@@ -1160,6 +1660,49 @@ export type Database = {
           region_code: string
           region_name: string
           timezone: string
+        }[]
+      }
+      session_busy_ranges: {
+        Args: { p_from: string; p_mindsetter: string; p_to: string }
+        Returns: {
+          ends_at: string
+          starts_at: string
+        }[]
+      }
+      session_display_name: {
+        Args: { p_full: string; p_last: string; p_username: string }
+        Returns: string
+      }
+      session_lifecycle_tick: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      session_notification_payload: {
+        Args: { p_recipient: string; p_session: string }
+        Returns: Json
+      }
+      session_reschedule_busy_ranges: {
+        Args: { p_from: string; p_session: string; p_to: string }
+        Returns: {
+          ends_at: string
+          starts_at: string
+        }[]
+      }
+      staff_can: { Args: { perm: string; uid: string }; Returns: boolean }
+      staff_catalog_pending_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      staff_list_catalog_pins: {
+        Args: { p_kind: string }
+        Returns: {
+          avatar_url: string
+          full_name: string
+          id: string
+          in_catalog: boolean
+          last_name: string
+          position: number
+          username: string
         }[]
       }
       staff_list_leads: {
@@ -1178,10 +1721,118 @@ export type Database = {
           user_id: string
         }[]
       }
+      staff_list_session_reports: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_reason?: string
+          p_search?: string
+          p_status?: string
+        }
+        Returns: {
+          created_at: string
+          details: string
+          id: string
+          other_email: string
+          other_id: string
+          other_name: string
+          other_username: string
+          outcome: string
+          reason: string
+          reporter_email: string
+          reporter_id: string
+          reporter_name: string
+          reporter_username: string
+          resolution_note: string
+          resolved_at: string
+          resolved_by: string
+          session_ends_at: string
+          session_id: string
+          session_starts_at: string
+          session_status: string
+          session_topic: string
+          status: string
+          total_count: number
+        }[]
+      }
+      staff_list_session_reviews: {
+        Args: {
+          p_hidden?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_rating?: number
+          p_search?: string
+        }
+        Returns: {
+          author_email: string
+          author_id: string
+          author_name: string
+          author_username: string
+          body: string
+          created_at: string
+          hidden_at: string
+          hidden_by: string
+          hidden_reason: string
+          id: string
+          is_hidden: boolean
+          mindsetter_email: string
+          mindsetter_id: string
+          mindsetter_name: string
+          mindsetter_username: string
+          rating: number
+          session_id: string
+          total_count: number
+        }[]
+      }
+      staff_list_sessions: {
+        Args: {
+          p_from?: string
+          p_has_report?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_sort?: string
+          p_status?: string
+          p_to?: string
+          p_type?: string
+        }
+        Returns: {
+          booker_confirmed_at: string
+          booker_email: string
+          booker_id: string
+          booker_name: string
+          booker_timezone: string
+          booker_username: string
+          cancel_reason: string
+          cancelled_at: string
+          created_at: string
+          duration_min: number
+          ends_at: string
+          has_review: boolean
+          id: string
+          meet_url: string
+          mindsetter_confirmed_at: string
+          mindsetter_email: string
+          mindsetter_id: string
+          mindsetter_name: string
+          mindsetter_timezone: string
+          mindsetter_username: string
+          open_reports: number
+          reschedule_count: number
+          responded_at: string
+          review_rating: number
+          session_type: string
+          starts_at: string
+          status: string
+          topic: string
+          total_count: number
+        }[]
+      }
       staff_list_users: {
         Args: {
           p_account_type?: string
           p_blocked?: boolean
+          p_catalog_status?: string
           p_industry_pending?: boolean
           p_limit?: number
           p_offset?: number
@@ -1193,6 +1844,8 @@ export type Database = {
         Returns: {
           account_type: string
           avatar_url: string
+          catalog_ready: boolean
+          catalog_status: string
           company: string
           created_at: string
           email: string
@@ -1213,7 +1866,12 @@ export type Database = {
           verification_status: string
         }[]
       }
-      trigger_email_queue_processing: { Args: never; Returns: undefined }
+      staff_may_write_profile: { Args: { p_target: string }; Returns: boolean }
+      staff_role_of: { Args: { uid: string }; Returns: string }
+      trigger_email_queue_processing: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
@@ -1240,6 +1898,7 @@ export type Database = {
           next_run_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bucket_id: string
           claim_id?: string | null
@@ -1297,6 +1956,7 @@ export type Database = {
           updated_at: string | null
           versioning_status: string
         }
+        ComputedFields: never
         Insert: {
           allowed_mime_types?: string[] | null
           avif_autodetection?: boolean | null
@@ -1341,6 +2001,7 @@ export type Database = {
           type: Database["storage"]["Enums"]["buckettype"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deleted_at?: string | null
@@ -1368,6 +2029,7 @@ export type Database = {
           type: Database["storage"]["Enums"]["buckettype"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -1390,6 +2052,7 @@ export type Database = {
           name: string
           version: string | null
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           bucket_id: string
@@ -1413,6 +2076,7 @@ export type Database = {
           id: number
           name: string
         }
+        ComputedFields: never
         Insert: {
           executed_at?: string | null
           hash: string
@@ -1445,6 +2109,7 @@ export type Database = {
           user_metadata: Json | null
           version: string | null
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           bucket_id?: string | null
@@ -1457,7 +2122,7 @@ export type Database = {
           name?: string | null
           owner?: string | null
           owner_id?: string | null
-          path_tokens?: string[] | null
+          path_tokens?: never
           updated_at?: string | null
           user_metadata?: Json | null
           version?: string | null
@@ -1474,7 +2139,7 @@ export type Database = {
           name?: string | null
           owner?: string | null
           owner_id?: string | null
-          path_tokens?: string[] | null
+          path_tokens?: never
           updated_at?: string | null
           user_metadata?: Json | null
           version?: string | null
@@ -1502,6 +2167,7 @@ export type Database = {
           user_metadata: Json | null
           version: string
         }
+        ComputedFields: never
         Insert: {
           bucket_id: string
           created_at?: string
@@ -1549,6 +2215,7 @@ export type Database = {
           upload_id: string
           version: string
         }
+        ComputedFields: never
         Insert: {
           bucket_id: string
           created_at?: string
@@ -1602,6 +2269,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bucket_id: string
           created_at?: string
@@ -1716,7 +2384,7 @@ export type Database = {
           version: string
         }[]
       }
-      operation: { Args: never; Returns: string }
+      operation: { Args: Record<PropertyKey, never>; Returns: string }
       reconcile_lifecycle_state: {
         Args: { policy_changed: boolean; target_bucket_id: string }
         Returns: undefined

@@ -10,6 +10,7 @@ import {
   Newspaper,
   Sparkles,
   Tag,
+  UserCheck,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -25,6 +26,8 @@ import {
   type PillTone,
 } from '@/components/admin/ui';
 import { Link } from '@/i18n/navigation';
+import { getViewerRole } from '@/lib/admin/access';
+import { staffCan, type StaffPermission } from '@/lib/admin/permissions';
 import { getAdminOverview, listAuditEntries } from '@/lib/admin/queries';
 import { cn } from '@/lib/utils';
 
@@ -38,6 +41,8 @@ type Card = {
   tone: PillTone;
   /** Attention cards: highlighted while there is something to decide, "All clear" at zero. */
   attention?: boolean;
+  /** The team permission that opens the page behind the card; without it the card is hidden. */
+  permission: StaffPermission;
 };
 
 /**
@@ -49,12 +54,22 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
   setRequestLocale(locale);
   const t = await getTranslations('admin.overview');
   const tAdmin = await getTranslations('admin');
-  const [overview, recent] = await Promise.all([
+  const [overview, recent, role] = await Promise.all([
     getAdminOverview(),
     listAuditEntries({ limit: 8 }),
+    getViewerRole(),
   ]);
 
   const attention: Card[] = [
+    {
+      label: t('pendingCatalogReview'),
+      value: overview.pendingCatalogReview,
+      href: '/admin/users?review=pending',
+      icon: <UserCheck />,
+      tone: 'warning',
+      attention: true,
+      permission: 'users.view',
+    },
     {
       label: t('newAmbassadors'),
       value: overview.newAmbassadorApplications,
@@ -62,6 +77,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       icon: <Megaphone />,
       tone: 'warning',
       attention: true,
+      permission: 'requests.manage',
     },
     {
       label: t('newRequests'),
@@ -70,6 +86,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       icon: <MessageSquareText />,
       tone: 'warning',
       attention: true,
+      permission: 'requests.manage',
     },
     {
       label: t('pendingIndustries'),
@@ -78,6 +95,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       icon: <Tag />,
       tone: 'warning',
       attention: true,
+      permission: 'users.view',
     },
     {
       label: t('unpublished'),
@@ -86,6 +104,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       icon: <EyeOff />,
       tone: 'warning',
       attention: true,
+      permission: 'users.view',
     },
     {
       label: t('blocked'),
@@ -93,6 +112,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       href: '/admin/users?blocked=yes',
       icon: <Ban />,
       tone: 'danger',
+      permission: 'users.view',
     },
   ];
   const people: Card[] = [
@@ -102,6 +122,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       href: '/admin/users?type=member',
       icon: <Users />,
       tone: 'info',
+      permission: 'users.view',
     },
     {
       label: t('mindsetters'),
@@ -109,6 +130,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       href: '/admin/users?type=mindsetter',
       icon: <Sparkles />,
       tone: 'info',
+      permission: 'users.view',
     },
     {
       label: t('newThisWeek'),
@@ -116,6 +138,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       href: '/admin/users',
       icon: <UserPlus />,
       tone: 'info',
+      permission: 'users.view',
     },
     {
       label: t('verified'),
@@ -123,6 +146,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       href: '/admin/users?verification=verified',
       icon: <BadgeCheck />,
       tone: 'success',
+      permission: 'users.view',
     },
   ];
   const contacts: Card[] = [
@@ -132,6 +156,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       href: '/admin/contacts#leads',
       icon: <Inbox />,
       tone: 'muted',
+      permission: 'contacts.view',
     },
     {
       label: t('newsletter'),
@@ -139,6 +164,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       href: '/admin/contacts#newsletter',
       icon: <Newspaper />,
       tone: 'muted',
+      permission: 'contacts.view',
     },
     {
       label: t('waitlist'),
@@ -146,6 +172,7 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
       href: '/admin/contacts#waitlist',
       icon: <Inbox />,
       tone: 'muted',
+      permission: 'contacts.view',
     },
   ];
 
@@ -192,6 +219,12 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
   };
 
   const grid = 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4';
+  // A card the viewer's team role can't open isn't shown (and a section left empty goes with it).
+  const visible = (cards: Card[]) => cards.filter((card) => staffCan(role, card.permission));
+  const attentionCards = visible(attention);
+  const peopleCards = visible(people);
+  const contactCards = visible(contacts);
+  const canSeeLog = staffCan(role, 'audit.view');
 
   return (
     <div className="flex flex-col gap-10">
@@ -201,31 +234,39 @@ export default async function AdminOverviewPage({ params }: AdminOverviewPagePro
         icon={<LayoutDashboard />}
       />
 
-      <section className="flex flex-col gap-4">
-        <AdminSectionTitle>{t('groups.attention')}</AdminSectionTitle>
-        <ul className={grid}>{attention.map(renderCard)}</ul>
-      </section>
+      {attentionCards.length > 0 ? (
+        <section className="flex flex-col gap-4">
+          <AdminSectionTitle>{t('groups.attention')}</AdminSectionTitle>
+          <ul className={grid}>{attentionCards.map(renderCard)}</ul>
+        </section>
+      ) : null}
 
-      <section className="flex flex-col gap-4">
-        <AdminSectionTitle>{t('groups.people')}</AdminSectionTitle>
-        <ul className={grid}>{people.map(renderCard)}</ul>
-      </section>
+      {peopleCards.length > 0 ? (
+        <section className="flex flex-col gap-4">
+          <AdminSectionTitle>{t('groups.people')}</AdminSectionTitle>
+          <ul className={grid}>{peopleCards.map(renderCard)}</ul>
+        </section>
+      ) : null}
 
-      <section className="flex flex-col gap-4">
-        <AdminSectionTitle>{t('groups.contacts')}</AdminSectionTitle>
-        <ul className={grid}>{contacts.map(renderCard)}</ul>
-      </section>
+      {contactCards.length > 0 ? (
+        <section className="flex flex-col gap-4">
+          <AdminSectionTitle>{t('groups.contacts')}</AdminSectionTitle>
+          <ul className={grid}>{contactCards.map(renderCard)}</ul>
+        </section>
+      ) : null}
 
-      <section className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <AdminSectionTitle>{t('recent')}</AdminSectionTitle>
-          <Link href="/admin/audit" className="text-sm text-primary hover:underline">
-            {t('viewAll')} →
-          </Link>
-        </div>
-        <AuditList entries={recent} locale={locale} />
-        <p className="text-tiny text-muted-foreground">{tAdmin('timezoneNote')}</p>
-      </section>
+      {canSeeLog ? (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <AdminSectionTitle>{t('recent')}</AdminSectionTitle>
+            <Link href="/admin/audit" className="text-sm text-primary hover:underline">
+              {t('viewAll')} →
+            </Link>
+          </div>
+          <AuditList entries={recent} locale={locale} />
+          <p className="text-tiny text-muted-foreground">{tAdmin('timezoneNote')}</p>
+        </section>
+      ) : null}
     </div>
   );
 }
