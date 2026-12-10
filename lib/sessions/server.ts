@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { getSessionContext } from '@/lib/auth/guards';
+import { getSessionContext, type ProfileContext } from '@/lib/auth/guards';
 import { siteUrl } from '@/lib/auth/site-url';
 import { enqueueEmail } from '@/lib/email';
 import { closeMeeting, isAutoMeetEnabled } from '@/lib/google/meet';
@@ -31,15 +31,27 @@ export type BookingEligibility =
   | { status: 'restricted'; userId: string };
 
 /**
+ * The account can't use sessions: blocked by the team, or past the 14-day verification limit while
+ * that limit is on (`SESSION_RULES.enforceVerificationDeadline`).
+ */
+export function isSessionAccessRestricted(
+  profile: Pick<ProfileContext, 'is_blocked' | 'access_restricted'>,
+): boolean {
+  return (
+    profile.is_blocked || (SESSION_RULES.enforceVerificationDeadline && profile.access_restricted)
+  );
+}
+
+/**
  * Signed in, Member profile finished (`onboarding_step >= 3`, the app's MEMBER_COMPLETE), not
- * blocked, not past the 14-day verification limit. The spec says "Verified Member only"; the
- * client hasn't confirmed that for free sessions, so verification is not required yet.
+ * restricted (`isSessionAccessRestricted`). The spec says "Verified Member only"; the client
+ * hasn't confirmed that for free sessions, so verification is not required yet.
  */
 export async function getBookingEligibility(): Promise<BookingEligibility> {
   const session = await getSessionContext();
   if (!session?.profile) return { status: 'signin' };
   const userId = session.user.id;
-  if (session.profile.is_blocked || session.profile.access_restricted) {
+  if (isSessionAccessRestricted(session.profile)) {
     return { status: 'restricted', userId };
   }
   const supabase = await createClient();

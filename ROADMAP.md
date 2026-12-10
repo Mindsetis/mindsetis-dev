@@ -1193,8 +1193,9 @@ the cabinet. Scope, flow, statuses and the temporary booking rules: `docs/sessio
 - [x] Review loop — `code-reviewer`, `security-auditor`, `qa`, `browser-tester` (security audit + fixes,
   code review + fixes, live browser E2E passed 2026-12-01)
 
-**Note:** migrations 20261201100000, 20261201120000, 20261201130000 exist only on the TEST project;
-manual test steps are in `docs/sessions-step1.md`. Awaiting the owner's manual test; nothing committed yet.
+**Note:** committed (5394b8b), merged into main (426a5fd) and live on dev since 2026-12-09 with all
+migrations applied to the DEV Supabase project; the TEST project has them too; prod has none yet.
+Manual test steps are in `docs/sessions-step1.md`.
 
 #### Step 2 (built 2026-12-01, details in `docs/sessions-step2.md`)
 
@@ -1213,9 +1214,11 @@ manual test steps are in `docs/sessions-step1.md`. Awaiting the owner's manual t
 - [x] Notifications show the current state instead of stale Accept / Decline buttons; acting on a
   session marks its notifications read — 2026-12-01, after the owner's test
 - [x] Owner's manual test of step 2 — sections A–L passed 2026-12-01, G and I confirmed 2026-12-02
-- [ ] Commit (after the owner confirms)
-- [ ] Apply the 5 session migrations to dev and prod in order: 20261201100000, 20261201120000,
-  20261201130000, 20261201150000, 20261201160000 (now on the TEST project only)
+- [x] Commit (after the owner confirms) — commit 5394b8b, merged into main as 426a5fd, 2026-12-09
+- [x] Apply the 5 session migrations to DEV in order: 20261201100000, 20261201120000,
+  20261201130000, 20261201150000, 20261201160000 — applied to the DEV Supabase project 2026-12-09
+  (live on mindsetis-dev.vercel.app, build verified)
+- [ ] Apply the same 5 session migrations to PROD (nothing applied on prod yet)
 - [ ] Client decisions — review moderation / verified-only reviews, keep "session took place",
   reschedule rule, where team emails about reports go, email / notification texts
 - [x] Automatic Google Meet links (local only; per-environment Google credentials,
@@ -1247,5 +1250,7 @@ owner's manual test (A–E) on 2026-12-09.
 - [x] Admin-controlled order of people on the Explore "All" tab (`/admin/catalog-order`)
 - [x] Team roles Admin / Manager / Moderator with a permission matrix (code + DB)
 - [x] Team notification emails to `TEAM_INBOX_EMAIL` (info@ on prod)
+
+**Deployment:** on dev since 2026-12-09 (merged into main 426a5fd; 4 migrations 20261209* applied to the DEV Supabase project); prod pending — nothing applied there yet.
 
 **Postponed (not part of this stage):** role-link thumbnails (og:image) from the 19.11 call.
