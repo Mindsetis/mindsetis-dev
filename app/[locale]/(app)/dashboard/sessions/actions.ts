@@ -6,6 +6,7 @@
 import { createAction } from '@/lib/api';
 import { ActionError } from '@/lib/api/errors';
 import { requireUser } from '@/lib/auth/guards';
+import { PAID_SESSIONS_ENABLED } from '@/lib/config/payments';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createServiceClient } from '@/lib/supabase/service';
 import {
@@ -42,6 +43,12 @@ export const saveSessionSettings = createAction(sessionStepSchema, async (input)
 
   if (profile?.account_type !== 'mindsetter') {
     throw new ActionError('forbidden', 'Only Mindsetters can configure 1:1 sessions.');
+  }
+
+  // The form can't pick "Paid" while payments are off; this is the half a crafted request can't skip.
+  if (input.sessionType === 'paid' && !PAID_SESSIONS_ENABLED) {
+    const message = 'Paid sessions aren’t available yet. Choose Free to save.';
+    throw new ActionError('validation_error', message, { sessionType: [message] });
   }
 
   // The ad-hoc-topic cap lives here rather than in the schema: "custom" means "not one of THIS

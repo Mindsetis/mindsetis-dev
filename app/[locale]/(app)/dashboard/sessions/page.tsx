@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { MeetingLinkCard } from '@/components/dashboard/MeetingLinkCard';
 import { SessionsSetupForm } from '@/components/dashboard/SessionsSetupForm';
 import { pageTitle } from '@/i18n/page-metadata';
+import { PAID_SESSIONS_ENABLED } from '@/lib/config/payments';
 import { isAutoMeetEnabled } from '@/lib/google/meet';
 import { requireMindsetterCabinet } from '@/lib/profile/cabinet';
 import { loadMeetingLink } from '@/lib/sessions/queries';
@@ -102,14 +103,18 @@ export default async function DashboardSessionsPage({ params }: SessionsPageProp
           sitting loose on the page. Spacing around it is asymmetric on mobile by request: 32px
           above, 12px below; 20px both ways from `lg`. */}
       <div className="mt-8 mb-3 flex flex-col gap-3 rounded-xl border border-[#2a2a2a] bg-card p-6 lg:mt-5 lg:mb-5">
-        <p className="text-base text-foreground">{t('intro')}</p>
+        <p className="text-base text-foreground">
+          {t(PAID_SESSIONS_ENABLED ? 'intro' : 'introFree')}
+        </p>
 
         {/* Yellow notice — 15%-opacity fill on a solid border. */}
         <div className="flex flex-col gap-1 rounded-xl border border-[#f5c64d] bg-[#f5c64d]/15 p-4">
           <span className="text-[11px] font-bold tracking-[0.3em] text-[#f5c64d] uppercase">
             {t('importantLabel')}
           </span>
-          <p className="text-tiny text-foreground">{t('important')}</p>
+          <p className="text-tiny text-foreground">
+            {t(PAID_SESSIONS_ENABLED ? 'important' : 'importantFree')}
+          </p>
         </div>
       </div>
 

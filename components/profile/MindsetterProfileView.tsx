@@ -51,6 +51,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { NotYetAvailable } from '@/components/ui/not-yet-available';
 import { Link } from '@/i18n/navigation';
+import { PAID_SESSIONS_ENABLED } from '@/lib/config/payments';
 import { MANAGE_PROFILE_FROM_PROFILE_HREF } from '@/lib/profile/return-to-profile';
 import { cn } from '@/lib/utils';
 import type {
@@ -460,7 +461,8 @@ function formatSessionPrice(
 ): string | null {
   if (!profile.sessionType) return null;
   if (profile.sessionType === 'free') return t('sessionPriceFree');
-  if (profile.priceCents == null) return null;
+  // A price saved before paid sessions were closed (`lib/config/payments.ts`) is not on offer.
+  if (!PAID_SESSIONS_ENABLED || profile.priceCents == null) return null;
   const amount = (profile.priceCents / 100).toLocaleString(undefined, {
     style: 'currency',
     currency: (profile.currency ?? 'usd').toUpperCase(),

@@ -1228,8 +1228,11 @@ Manual test steps are in `docs/sessions-step1.md`.
   connected the platform Gmail and the re-test R1–R6 (`docs/google-meet-manual-test.md`) passed
   2026-12-09 (open rooms, same link after reschedule, cancel works). Accepted limitation: a free
   Gmail can't close a room after cancellation — the link keeps working (`docs/google-meet.md`)
-- [ ] Google Meet on dev/prod — Google Cloud project + platform account + 3 env vars per
-  environment (owner for dev, client's account for prod)
+- [x] Google Meet on DEV — 3 env vars on Vercel dev (same platform Gmail as local); owner's trial
+  booking got a working Meet link 2026-12-10
+- [x] Paid option closed in Sessions Setup until payments exist (10.12.2026) — `PAID_SESSIONS_ENABLED`
+  in `lib/config/payments.ts`; payout and refund copy hidden, server refuses a paid setup
+- [ ] Google Meet on PROD — Google Cloud project + platform account (client's) + 3 env vars
 
 **Out of scope:** payments (Stripe), events.
 
