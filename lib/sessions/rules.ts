@@ -6,6 +6,14 @@
  * her answer is a one-line edit. Client-safe: no server imports.
  */
 export const SESSION_RULES = {
+  /**
+   * Whether the 14-day verification limit (`profiles.access_restricted`) stops people from using
+   * sessions. OFF since 10.12.2026 (owner): there is no way for a person to get verified yet, so the
+   * limit only locked everyone out after two weeks. The daily job still sets the flag. Before
+   * turning this on, give existing people a fresh `verification_deadline` and clear the flag —
+   * otherwise they all lose sessions at once. Blocked accounts are stopped either way.
+   */
+  enforceVerificationDeadline: false as boolean,
   /** How many days ahead free slots are offered. */
   bookingWindowDays: 30,
   /** A session can't start sooner than this after the request is sent. */

@@ -85,6 +85,11 @@ access_restricted = false` (migration `:287-303`, `:310-320`).
   verification rule" verbatim.
 - A profile can also lose "verified" standing at any time via `is_blocked` (staff action),
   independent of the 14-day sweep.
+- **Not enforced for free 1:1 sessions since 2026-12-10** (owner's decision: people have no way to
+  get verified yet). `SESSION_RULES.enforceVerificationDeadline` (`lib/sessions/rules.ts`) is the
+  switch; `isSessionAccessRestricted()` (`lib/sessions/server.ts`) applies it. `is_blocked` still
+  stops sessions. The sweep keeps setting the flag, so give existing profiles a fresh deadline and
+  clear it before turning the rule back on.
 
 ## SQL helpers
 

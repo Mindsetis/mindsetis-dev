@@ -22,6 +22,7 @@ import {
 } from '@/lib/sessions/rules';
 import {
   closeSessionMeeting,
+  isSessionAccessRestricted,
   loadDefaultMeetingLink,
   normalizeWeekly,
   notifySession,
@@ -89,7 +90,7 @@ function revalidateBookings() {
 /** The caller may act on sessions only while their own account is in good standing. */
 async function assertActiveAccount(message = 'Your account can’t do this right now.') {
   const context = await getSessionContext();
-  if (!context?.profile || context.profile.is_blocked || context.profile.access_restricted) {
+  if (!context?.profile || isSessionAccessRestricted(context.profile)) {
     throw new ActionError('forbidden', message);
   }
 }
