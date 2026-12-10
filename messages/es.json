@@ -1498,6 +1498,10 @@
           "body": "Tu panel de un vistazo: próximas sesiones, visitas a tu perfil y lo que requiere tu atención.",
           "title": "El resumen está en camino"
         },
+        "paidSessions": {
+          "body": "Podrás poner tu propio precio y cobrar a través de Mindsetis después de cada sesión. Por ahora todas las sesiones son gratuitas: una buena forma de conseguir tus primeras reseñas.",
+          "title": "Las sesiones de pago están en camino"
+        },
         "reviews": {
           "title": "Las reseñas están en camino",
           "body": "Tras una sesión podrás dejar una reseña, y leer las de otros antes de reservar."
@@ -1646,8 +1650,10 @@
     "sessions": {
       "title": "Configuración de sesiones",
       "intro": "Configura tu disponibilidad, precios y temas de sesión para empezar a recibir solicitudes de la comunidad. Puedes ofrecer consultas de pago o empezar con sesiones gratuitas para conseguir tus primeras reseñas, generar confianza y aportar a la comunidad.",
+      "introFree": "Configura tu disponibilidad y tus temas de sesión para empezar a recibir solicitudes de la comunidad. Las sesiones gratuitas son una buena forma de conseguir tus primeras reseñas, generar confianza y aportar a la comunidad.",
       "importantLabel": "Importante",
       "important": "Puedes cambiar entre sesiones gratuitas y de pago o actualizar tus precios en cualquier momento. Los cambios se aplican a las nuevas reservas — las sesiones ya programadas no se modifican.",
+      "importantFree": "Puedes cambiar tu configuración en cualquier momento. Los cambios se aplican a las nuevas reservas — las sesiones ya programadas no se modifican.",
       "accepting": {
         "title": "Aceptando reservas",
         "description": "Desactívalo mientras no estés disponible — tu perfil sigue visible y el botón de reservar se desactiva con una explicación.",
@@ -1661,6 +1667,7 @@
         "payoutAccount": "Los pagos van a Wise · terminada en 4417 — cámbialo en <earnings>Ganancias</earnings>",
         "payoutGuarantee": "Mindsetis retiene el pago de forma segura hasta que la sesión se complete. Los fondos pasan a tu saldo cuando el miembro confirma la sesión, o automáticamente 48 horas después de la llamada si no se reporta ningún problema.",
         "payoutTitle": "Garantía de pago",
+        "savedAsPaid": "Antes elegiste sesiones de pago. Todavía no están disponibles, así que nadie puede reservar contigo. Guarda esta página con Gratis para empezar a recibir solicitudes.",
         "title": "Precio y duración"
       },
       "topics": {
@@ -1725,6 +1732,7 @@
         },
         "rules": {
           "cancel": "Si cancelas tú — el miembro recibe el reembolso completo, sea cuando sea",
+          "cancelFree": "Cualquiera de los dos puede cancelar una sesión gratuita en cualquier momento antes de que empiece",
           "reschedule": "Reprogramar — se permite una vez, hasta 24 h antes de la sesión"
         }
       }

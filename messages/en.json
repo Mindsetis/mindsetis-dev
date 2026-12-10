@@ -1498,6 +1498,10 @@
           "body": "Your dashboard at a glance: upcoming sessions, profile views, and what needs your attention.",
           "title": "Overview is on the way"
         },
+        "paidSessions": {
+          "body": "You’ll be able to set your own price and get paid through Mindsetis after each session. For now all sessions are free — a good way to gain your first reviews.",
+          "title": "Paid sessions are on the way"
+        },
         "reviews": {
           "title": "Reviews are on the way",
           "body": "After a session you'll be able to leave a review, and read what others said before you book."
@@ -1646,8 +1650,10 @@
     "sessions": {
       "title": "Session Settings",
       "intro": "Set up your availability, pricing, and session topics to start receiving booking requests from the community. You can offer paid consultations or start with free sessions to gain your first reviews, build trust, and give back to the community.",
+      "introFree": "Set up your availability and session topics to start receiving booking requests from the community. Free sessions are a good way to gain your first reviews, build trust, and give back to the community.",
       "importantLabel": "Important",
       "important": "You can switch between free and paid sessions or update your pricing at any time. Changes will apply to all new bookings — already scheduled sessions remain unchanged.",
+      "importantFree": "You can change your setup at any time. Changes will apply to all new bookings — already scheduled sessions remain unchanged.",
       "accepting": {
         "title": "Accepting bookings",
         "description": "Turn this off while you are away — your profile stays visible, the Book a Session button becomes disabled with an explanation.",
@@ -1661,6 +1667,7 @@
         "payoutAccount": "Payouts go to Wise · ending 4417 — change it in <earnings>Earnings</earnings>",
         "payoutGuarantee": "Payments are held safely by Mindsetis until the session is completed. Funds are released to your balance once the member confirms the session, or automatically within 48 hours after the call if no issues are reported.",
         "payoutTitle": "Payout Guarantee",
+        "savedAsPaid": "You chose paid sessions earlier. They aren’t available yet, so members can’t book you. Save this page with Free to start receiving requests.",
         "title": "Price and duration"
       },
       "topics": {
@@ -1725,6 +1732,7 @@
         },
         "rules": {
           "cancel": "If you cancel — the member is refunded in full, whenever it happens",
+          "cancelFree": "Either of you can cancel a free session at any time before it starts",
           "reschedule": "Rescheduling — allowed once, no later than 24 h before the session"
         }
       }

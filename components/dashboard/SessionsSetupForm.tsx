@@ -32,9 +32,11 @@ import { type FormBanner, FormErrorAlert } from '@/components/ui/form-error-aler
 import { firstErrorMessage, revealOnInvalid } from '@/components/ui/form-errors';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NotYetAvailable } from '@/components/ui/not-yet-available';
 import { Switch } from '@/components/ui/switch';
 import { useValidationMessage } from '@/components/ui/use-validation-message';
 import { useRouter } from '@/i18n/navigation';
+import { PAID_SESSIONS_ENABLED } from '@/lib/config/payments';
 import { cn } from '@/lib/utils';
 import { isLatinOnly, LATIN_ONLY_MESSAGE } from '@/lib/validation/common';
 import {
@@ -155,6 +157,34 @@ function DurationsField({ control }: { control: Control<SessionStepInput> }) {
   );
 }
 
+/**
+ * The Paid card while paid sessions are closed (`lib/config/payments.ts`): same shape, dimmed, and a
+ * click explains what is coming instead of selecting it. `pointer-events-none` is what lets the
+ * click reach the `NotYetAvailable` wrapper — disabled controls swallow it.
+ */
+function PaidNotAvailableCard() {
+  const tSession = useTranslations('mindsetterOnboarding.session');
+
+  return (
+    <NotYetAvailable feature="paidSessions" className="flex w-full rounded-xl">
+      <div className="pointer-events-none grid w-full grid-cols-1 gap-2 rounded-xl border border-border bg-transparent p-4 opacity-50 lg:grid-cols-[auto_1fr] lg:p-5">
+        <span className="flex w-fit items-center">
+          <ShineOptionUncheckedIcon />
+        </span>
+        <span className="text-base font-bold text-primary lg:col-span-2 lg:row-start-2">
+          {tSession('paid.label')}
+        </span>
+        <span
+          aria-hidden="true"
+          className="font-display text-[32px] leading-none text-foreground lg:col-start-2 lg:row-start-1 lg:justify-self-end"
+        >
+          $
+        </span>
+      </div>
+    </NotYetAvailable>
+  );
+}
+
 /** Free / Paid radio cards with the price nested inside the Paid one, as the frame draws it. */
 function PriceSection({ control }: { control: Control<SessionStepInput> }) {
   const t = useTranslations('dashboard.sessions.price');
@@ -192,69 +222,79 @@ function PriceSection({ control }: { control: Control<SessionStepInput> }) {
               </span>
             </button>
 
-            <div className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-transparent p-4 lg:grid-cols-[auto_1fr] lg:p-5">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={field.value === 'paid'}
-                onClick={() => field.onChange('paid')}
-                className="flex w-fit cursor-pointer items-center"
-              >
-                {field.value === 'paid' ? <ShineOptionCheckedIcon /> : <ShineOptionUncheckedIcon />}
-              </button>
-
-              <span className="text-base font-bold text-primary lg:col-span-2 lg:row-start-2">
-                {tSession('paid.label')}
-              </span>
-
-              <div className="flex items-center gap-2 lg:col-start-2 lg:row-start-1 lg:justify-self-end">
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 font-display text-[32px] leading-none text-foreground"
+            {!PAID_SESSIONS_ENABLED ? (
+              <PaidNotAvailableCard />
+            ) : (
+              <div className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-transparent p-4 lg:grid-cols-[auto_1fr] lg:p-5">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={field.value === 'paid'}
+                  onClick={() => field.onChange('paid')}
+                  className="flex w-fit cursor-pointer items-center"
                 >
-                  $
-                </span>
-                <FormField
-                  control={control}
-                  name="priceCents"
-                  render={({ field: priceField }) => (
-                    <FormItem className="min-w-0">
-                      <FormControl>
-                        <Input
-                          type="number"
-                          min={1}
-                          step="1"
-                          inputMode="decimal"
-                          placeholder={tSession('priceInputPlaceholder')}
-                          className="h-12 w-full min-w-0 rounded-xl lg:w-[130px]"
-                          value={priceField.value == null ? '' : priceField.value / 100}
-                          onChange={(event) => {
-                            const raw = event.target.value;
-                            if (raw === '') {
-                              priceField.onChange(null);
-                              return;
-                            }
-                            const dollars = Number(raw);
-                            priceField.onChange(
-                              Number.isNaN(dollars) ? null : Math.round(dollars * 100),
-                            );
-                          }}
-                        />
-                      </FormControl>
-                      {/* Inside the field's own item so "Enter a price greater than $0." lands
-                          under the price input rather than under the radio group. */}
-                      <FormMessage />
-                    </FormItem>
+                  {field.value === 'paid' ? (
+                    <ShineOptionCheckedIcon />
+                  ) : (
+                    <ShineOptionUncheckedIcon />
                   )}
-                />
+                </button>
+
+                <span className="text-base font-bold text-primary lg:col-span-2 lg:row-start-2">
+                  {tSession('paid.label')}
+                </span>
+
+                <div className="flex items-center gap-2 lg:col-start-2 lg:row-start-1 lg:justify-self-end">
+                  <span
+                    aria-hidden="true"
+                    className="shrink-0 font-display text-[32px] leading-none text-foreground"
+                  >
+                    $
+                  </span>
+                  <FormField
+                    control={control}
+                    name="priceCents"
+                    render={({ field: priceField }) => (
+                      <FormItem className="min-w-0">
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={1}
+                            step="1"
+                            inputMode="decimal"
+                            placeholder={tSession('priceInputPlaceholder')}
+                            className="h-12 w-full min-w-0 rounded-xl lg:w-[130px]"
+                            value={priceField.value == null ? '' : priceField.value / 100}
+                            onChange={(event) => {
+                              const raw = event.target.value;
+                              if (raw === '') {
+                                priceField.onChange(null);
+                                return;
+                              }
+                              const dollars = Number(raw);
+                              priceField.onChange(
+                                Number.isNaN(dollars) ? null : Math.round(dollars * 100),
+                              );
+                            }}
+                          />
+                        </FormControl>
+                        {/* Inside the field's own item so "Enter a price greater than $0." lands
+                          under the price input rather than under the radio group. */}
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <FormMessage />
-          <FieldHint centerIcon className="text-muted-foreground">
-            {t('changeAnytime')}
-          </FieldHint>
+          {PAID_SESSIONS_ENABLED ? (
+            <FieldHint centerIcon className="text-muted-foreground">
+              {t('changeAnytime')}
+            </FieldHint>
+          ) : null}
         </FormItem>
       )}
     />
@@ -523,6 +563,19 @@ function TimezoneField({ control }: { control: Control<SessionStepInput> }) {
 function CancellationPolicyCard() {
   const t = useTranslations('dashboard.sessions.cancellation');
 
+  // No refunds without payments — free sessions have just the two rules that apply to them.
+  if (!PAID_SESSIONS_ENABLED) {
+    return (
+      <section className="flex flex-col gap-5 rounded-xl bg-[#242424] p-4 lg:p-6">
+        <h2 className="text-base font-medium text-foreground lg:font-normal">{t('title')}</h2>
+        <ul className="flex list-disc flex-col gap-2 pl-5">
+          <li className="text-tiny text-muted-foreground">{t('rules.cancelFree')}</li>
+          <li className="text-tiny text-muted-foreground">{t('rules.reschedule')}</li>
+        </ul>
+      </section>
+    );
+  }
+
   // The refund line takes the same colour as its bar — the bar alone is what the frame uses to
   // separate the three windows; there are no inner cards.
   const windows = [
@@ -596,10 +649,12 @@ export function SessionsSetupForm({ topicOptions, initialSettings }: SessionsSet
   const router = useRouter();
   const notifySaved = useCabinetSaved();
   const [formError, setFormError] = useState<FormBanner>(null);
+  // Picked "Paid" before it was closed: nobody can book them until they save the free setup.
+  const [savedAsPaid, setSavedAsPaid] = useState(initialSettings?.sessionType === 'paid');
 
   const defaultValues: SessionStepInput = {
     acceptsBookings: initialSettings?.acceptsBookings ?? true,
-    sessionType: initialSettings?.sessionType ?? 'free',
+    sessionType: PAID_SESSIONS_ENABLED ? (initialSettings?.sessionType ?? 'free') : 'free',
     priceCents: initialSettings?.priceCents ?? null,
     durations: (initialSettings?.durations?.length
       ? initialSettings.durations
@@ -664,6 +719,7 @@ export function SessionsSetupForm({ topicOptions, initialSettings }: SessionsSet
     // same as every profile-section editor — which is also what clears the shared "unsaved
     // changes" guard armed by `useSectionDirtyGuard` above.
     form.reset(values);
+    setSavedAsPaid(values.sessionType === 'paid');
     notifySaved();
   }, revealOnInvalid);
 
@@ -699,22 +755,34 @@ export function SessionsSetupForm({ topicOptions, initialSettings }: SessionsSet
             <SettingsCard title={t('price.title')} description={t('price.description')}>
               <PriceSection control={form.control} />
 
-              {/* Bordered box with its own icon and heading, not a plain tinted strip. */}
-              <div className="flex gap-3 rounded-xl border border-[#2a2a2a] p-4">
-                <PayoutGuaranteeIcon className="mt-0.5 size-[19px] shrink-0 text-success" />
-                <div className="flex flex-col gap-1">
-                  <span className="text-base text-foreground">{t('price.payoutTitle')}</span>
-                  <p className="text-tiny text-muted-foreground">{t('price.payoutGuarantee')}</p>
-                  {/* "Earnings" is styled as the link the frame shows but is NOT one yet — that
+              {savedAsPaid && !PAID_SESSIONS_ENABLED ? (
+                <p
+                  role="status"
+                  className="rounded-xl border border-[#f5c64d] bg-[#f5c64d]/15 p-4 text-tiny text-foreground"
+                >
+                  {t('price.savedAsPaid')}
+                </p>
+              ) : null}
+
+              {/* Bordered box with its own icon and heading, not a plain tinted strip. Only with
+                  paid sessions: free ones have nothing to pay out. */}
+              {PAID_SESSIONS_ENABLED ? (
+                <div className="flex gap-3 rounded-xl border border-[#2a2a2a] p-4">
+                  <PayoutGuaranteeIcon className="mt-0.5 size-[19px] shrink-0 text-success" />
+                  <div className="flex flex-col gap-1">
+                    <span className="text-base text-foreground">{t('price.payoutTitle')}</span>
+                    <p className="text-tiny text-muted-foreground">{t('price.payoutGuarantee')}</p>
+                    {/* "Earnings" is styled as the link the frame shows but is NOT one yet — that
                       page doesn't exist (it's still a "coming soon" row in the sidebar), so a real
                       href would 404. */}
-                  <p className="text-tiny text-muted-foreground">
-                    {t.rich('price.payoutAccount', {
-                      earnings: (chunks) => <span className="text-primary">{chunks}</span>,
-                    })}
-                  </p>
+                    <p className="text-tiny text-muted-foreground">
+                      {t.rich('price.payoutAccount', {
+                        earnings: (chunks) => <span className="text-primary">{chunks}</span>,
+                      })}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              ) : null}
 
               <DurationsField control={form.control} />
             </SettingsCard>
