@@ -18,13 +18,10 @@ import { Link } from '@/i18n/navigation';
 import { formatAdminDate } from '@/lib/admin/format';
 import { firstParams } from '@/lib/admin/search';
 import { listAdminReports } from '@/lib/admin/sessions-queries';
+import { SESSION_REPORT_REASONS } from '@/lib/sessions/rules';
 import { cn } from '@/lib/utils';
 import { ADMIN_DEFAULT_PER_PAGE } from '@/lib/validation/admin';
-import {
-  adminReportsFilterSchema,
-  REPORT_REASONS,
-  REPORT_STATUSES,
-} from '@/lib/validation/admin-sessions';
+import { adminReportsFilterSchema, REPORT_STATUSES } from '@/lib/validation/admin-sessions';
 
 type AdminReportsPageProps = {
   params: Promise<{ locale: string }>;
@@ -69,7 +66,10 @@ export default async function AdminReportsPage({ params, searchParams }: AdminRe
             name: 'reason',
             label: t('filters.reason'),
             value: filter.reason,
-            options: REPORT_REASONS.map((value) => ({ value, label: t(`reason.${value}`) })),
+            options: SESSION_REPORT_REASONS.map((value) => ({
+              value,
+              label: t(`reason.${value}`),
+            })),
           },
         ]}
         hidden={{ perPage: perPage === ADMIN_DEFAULT_PER_PAGE ? undefined : String(perPage) }}

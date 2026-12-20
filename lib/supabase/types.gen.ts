@@ -790,6 +790,7 @@ export type Database = {
           created_at: string | null
           note: string | null
           profile_id: string
+          resubmitted_at: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           updated_at: string | null
@@ -799,6 +800,7 @@ export type Database = {
           created_at?: string | null
           note?: string | null
           profile_id: string
+          resubmitted_at?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           updated_at?: string | null
@@ -807,6 +809,7 @@ export type Database = {
           created_at?: string | null
           note?: string | null
           profile_id?: string
+          resubmitted_at?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           updated_at?: string | null
@@ -1148,6 +1151,8 @@ export type Database = {
           accepts_bookings: boolean
           created_at: string | null
           currency: string | null
+          description: string | null
+          duration_prices: NonNullable<Json>
           durations: number[]
           fee_consent_accepted: boolean
           mindsetter_id: string
@@ -1163,6 +1168,8 @@ export type Database = {
           accepts_bookings?: boolean
           created_at?: string | null
           currency?: string | null
+          description?: string | null
+          duration_prices?: NonNullable<Json>
           durations?: number[]
           fee_consent_accepted?: boolean
           mindsetter_id: string
@@ -1177,6 +1184,8 @@ export type Database = {
           accepts_bookings?: boolean
           created_at?: string | null
           currency?: string | null
+          description?: string | null
+          duration_prices?: NonNullable<Json>
           durations?: number[]
           fee_consent_accepted?: boolean
           mindsetter_id?: string
@@ -1257,6 +1266,8 @@ export type Database = {
       }
       sessions: {
         Row: {
+          agreement_accepted_at: string | null
+          agreement_version: string | null
           booker_confirmed_at: string | null
           booker_id: string | null
           booker_timezone: string | null
@@ -1287,6 +1298,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          agreement_accepted_at?: string | null
+          agreement_version?: string | null
           booker_confirmed_at?: string | null
           booker_id?: string | null
           booker_timezone?: string | null
@@ -1316,6 +1329,8 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          agreement_accepted_at?: string | null
+          agreement_version?: string | null
           booker_confirmed_at?: string | null
           booker_id?: string | null
           booker_timezone?: string | null
@@ -1598,6 +1613,7 @@ export type Database = {
         Returns: {
           note: string
           ready: boolean
+          resubmitted_at: string
           status: string
         }[]
       }
@@ -1648,6 +1664,10 @@ export type Database = {
           id: string
           rating: number
         }[]
+      }
+      request_catalog_review: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       search_cities: {
         Args: { p_country?: string; p_limit?: number; p_query: string }
@@ -1845,6 +1865,7 @@ export type Database = {
           account_type: string
           avatar_url: string
           catalog_ready: boolean
+          catalog_resubmitted_at: string
           catalog_status: string
           company: string
           created_at: string

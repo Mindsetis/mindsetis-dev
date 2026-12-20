@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { type DayPart, dayPart, type Slot } from '@/lib/sessions/slots';
 import { cn } from '@/lib/utils';
+import type { SessionDuration } from '@/lib/validation/mindsetter';
 
 import { MonthCalendar } from './MonthCalendar';
 import {
@@ -32,8 +33,8 @@ type DateTimeStepProps = {
   zoneOptions: { value: string; label: string }[];
   onZone: (zone: string) => void;
   now: Date;
-  duration: number;
-  onDuration: (minutes: number) => void;
+  duration: SessionDuration;
+  onDuration: (minutes: SessionDuration) => void;
   /** Consecutive bookable calendar days (viewer's zone). */
   days: string[];
   today: string;
@@ -51,7 +52,7 @@ type DateTimeStepProps = {
   headingRef: Ref<HTMLHeadingElement>;
 };
 
-/** Step 1 — "Choose date and time" (Figma `1775:35379`, `1778:37124`, `1775:37229`; mobile `1786:37764`). */
+/** Step 2 — "Choose date and time" (Figma `1775:35379`, `1778:37124`, `1775:37229`; mobile `1786:37764`). */
 export function DateTimeStep({
   mindsetter,
   zone,

@@ -23,7 +23,7 @@ type DetailsStepProps = {
   headingRef: Ref<HTMLHeadingElement>;
 };
 
-/** Step 2 — "What's it about?" (Figma `1775:35464`; mobile `1790:39374`). */
+/** Step 3 — "What's it about?" (Figma `1775:35464`; mobile `1790:39374`). */
 export function DetailsStep({
   topics,
   topic,

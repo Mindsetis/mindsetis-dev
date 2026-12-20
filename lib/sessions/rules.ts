@@ -60,11 +60,25 @@ export const SESSION_RULES = {
   followUpDelayMinutes: 60,
 } as const;
 
-/** Reasons a participant can give in "Report a problem" (Figma `1775:38471`). */
+/**
+ * Version of the Session Agreement (`/session-agreement`, `legal.sessionAgreement` in the
+ * dictionaries), stored with every request the booker agreed to. Change it whenever that text
+ * changes: it is how we know WHICH text a person accepted.
+ */
+export const SESSION_AGREEMENT_VERSION = '2026-12-15';
+
+/**
+ * Reasons a participant can give in "Report a problem" (Figma `1775:38471`; four more since
+ * 15.12.2026, after the client call). The same list is a CHECK on `session_reports.reason`.
+ */
 export const SESSION_REPORT_REASONS = [
   'did_not_take_place',
   'no_show',
+  'late_or_left_early',
   'technical',
+  'inappropriate',
+  'spam_or_payment',
+  'recorded_without_permission',
   'other',
 ] as const;
 export type SessionReportReason = (typeof SESSION_REPORT_REASONS)[number];

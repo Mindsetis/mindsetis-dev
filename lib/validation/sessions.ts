@@ -54,6 +54,8 @@ export const requestSessionSchema = z.object({
       vmsg('sessionRequestMax', { max: SESSION_RULES.maxRequestMessageLength }),
     ),
   timeZone: z.string().trim().max(64).optional(),
+  /** The Session Agreement checkbox: a request without it is refused. */
+  agreementAccepted: z.literal(true),
 });
 export type RequestSessionInput = z.infer<typeof requestSessionSchema>;
 

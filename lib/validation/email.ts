@@ -187,6 +187,9 @@ export const TEAM_NOTICE_KINDS = [
   'ambassador_application',
   'session_report',
   'profile_review',
+  // 15.12.2026: "Send for review again" and a Member who finished the Mindsetter profile.
+  'profile_resubmitted',
+  'new_mindsetter',
 ] as const;
 export type TeamNoticeKind = (typeof TEAM_NOTICE_KINDS)[number];
 
@@ -213,13 +216,11 @@ export type TeamNoticeEmailProps = z.infer<typeof teamNoticeEmailPropsSchema>;
 
 /**
  * `profile_review` template props — tells a person the team approved their profile for the
- * catalog or did not (`docs/moderation-order-roles.md`). `note` is the team's reason for a
- * rejection, shown as written.
+ * catalog (`docs/moderation-order-roles.md`). A rejection is a letter the team edits before
+ * sending instead (`lib/email/letters.ts`).
  */
 export const profileReviewEmailPropsSchema = z.object({
-  decision: z.enum(['approved', 'rejected']),
   recipientName: z.string().trim().min(1).max(200).optional(),
-  note: z.string().trim().max(1000).optional(),
   actionUrl: httpUrlSchema,
 });
 export type ProfileReviewEmailProps = z.infer<typeof profileReviewEmailPropsSchema>;

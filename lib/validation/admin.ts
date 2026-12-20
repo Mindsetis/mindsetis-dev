@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { changesLetterSchema, letterNoteSchema, letterSchema } from '@/lib/validation/letters';
 import { staffRoleSchema } from '@/lib/validation/roles';
 
 /**
@@ -31,12 +32,18 @@ const searchText = z.string().trim().max(120).optional().catch(undefined);
 
 const userId = z.string().uuid();
 
-/** A yes/no switch on one user: verified, published, blocked, photo waiver. */
+/** A yes/no switch on one user: verified, published, photo waiver. */
 export const adminUserFlagSchema = z.object({
   userId,
   value: z.boolean(),
 });
 export type AdminUserFlagInput = z.infer<typeof adminUserFlagSchema>;
+
+/** Block / unblock; blocking may come with a letter to the person, unblocking never does. */
+export const adminBlockUserSchema = adminUserFlagSchema
+  .extend({ letter: letterSchema.optional() })
+  .refine((input) => input.value || !input.letter, { path: ['letter'] });
+export type AdminBlockUserInput = z.infer<typeof adminBlockUserSchema>;
 
 /** Staff decision on a member's own "Other" industry text. */
 export const adminIndustryCustomSchema = z.object({
@@ -49,12 +56,19 @@ export type AdminIndustryCustomInput = z.infer<typeof adminIndustryCustomSchema>
 export const CATALOG_REVIEW_STATUSES = ['pending', 'approved', 'rejected'] as const;
 export type CatalogReviewStatus = (typeof CATALOG_REVIEW_STATUSES)[number];
 
-/** Approve / reject a profile for the catalog; the note (rejection only) is shown to the person. */
-export const adminReviewProfileSchema = z.object({
-  userId,
-  decision: z.enum(['approved', 'rejected']),
-  note: z.string().trim().max(1000).optional(),
-});
+/**
+ * Approve / reject a profile for the catalog. A rejection needs the note — what to change, shown
+ * in the person's account — and the letter they get (15.12.2026).
+ */
+export const adminReviewProfileSchema = z.discriminatedUnion('decision', [
+  z.object({ userId, decision: z.literal('approved') }),
+  z.object({
+    userId,
+    decision: z.literal('rejected'),
+    note: letterNoteSchema,
+    letter: changesLetterSchema,
+  }),
+]);
 export type AdminReviewProfileInput = z.infer<typeof adminReviewProfileSchema>;
 
 /** Give someone a team role, or take it away (`null`). Only an admin may. */
@@ -78,10 +92,16 @@ export type AdminCatalogPinsInput = z.infer<typeof adminCatalogPinsSchema>;
 export const AMBASSADOR_STATUSES = ['new', 'reviewed', 'approved', 'rejected'] as const;
 export type AmbassadorStatus = (typeof AMBASSADOR_STATUSES)[number];
 
-export const adminAmbassadorStatusSchema = z.object({
-  applicationId: z.string().uuid(),
-  status: z.enum(AMBASSADOR_STATUSES),
-});
+/** The letter belongs to a decision (approved / rejected); other moves send nothing. */
+export const adminAmbassadorStatusSchema = z
+  .object({
+    applicationId: z.string().uuid(),
+    status: z.enum(AMBASSADOR_STATUSES),
+    letter: letterSchema.optional(),
+  })
+  .refine((input) => !input.letter || input.status === 'approved' || input.status === 'rejected', {
+    path: ['letter'],
+  });
 export type AdminAmbassadorStatusInput = z.infer<typeof adminAmbassadorStatusSchema>;
 
 /** "Didn't find what you're looking for?" requests from the catalog (`catalog_requests`). */

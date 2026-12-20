@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { AdminExportButtons } from '@/components/admin/AdminExportButtons';
 import { AdminListToolbar } from '@/components/admin/AdminListToolbar';
 import { AdminPagination } from '@/components/admin/AdminPagination';
-import { AmbassadorStatusSelect } from '@/components/admin/AmbassadorStatusSelect';
+import { AmbassadorDecision } from '@/components/admin/AmbassadorDecision';
 import { ADMIN_PANEL, AdminPageHeader, type PillTone, StatusPill } from '@/components/admin/ui';
 import { Link } from '@/i18n/navigation';
 import { formatAdminDate } from '@/lib/admin/format';
@@ -190,9 +190,13 @@ export default async function AdminAmbassadorsPage({
                     </div>
                   </div>
                 </div>
-                <AmbassadorStatusSelect
+                <AmbassadorDecision
                   applicationId={application.id}
                   status={application.status}
+                  name={`${application.firstName} ${application.lastName}`.trim()}
+                  firstName={application.firstName}
+                  email={application.email}
+                  hasAccount={Boolean(application.userId)}
                 />
               </div>
               <dl className="grid grid-cols-1 gap-3 text-sm md:grid-cols-3">

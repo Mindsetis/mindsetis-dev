@@ -1,10 +1,12 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { type Ref } from 'react';
+import { type Ref, useRef } from 'react';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Link } from '@/i18n/navigation';
 
 import { EYEBROW } from './DateTimeStep';
 import { formatSessionTime } from './time';
@@ -16,6 +18,10 @@ type ConfirmStepProps = {
   zone: string;
   duration: number;
   topic: string;
+  /** The Session Agreement checkbox — nothing is sent without it. */
+  agreed: boolean;
+  onAgreed: (agreed: boolean) => void;
+  agreementError: boolean;
   submitting: boolean;
   /** Localized failure text, or null. */
   error: string | null;
@@ -23,13 +29,20 @@ type ConfirmStepProps = {
   headingRef: Ref<HTMLHeadingElement>;
 };
 
-/** Step 3 — "Confirm your request" for a free session (Figma `1775:37502`; mobile `1787:38263`). */
+/**
+ * Step 4 — "Confirm your request" for a free session (Figma `1775:37502`; mobile `1787:38263`), plus
+ * the Session Agreement checkbox (client call 10.12.2026, not in Figma). The agreement opens in a new
+ * tab so the filled-in request isn't lost.
+ */
 export function ConfirmStep({
   mindsetter,
   startsAt,
   zone,
   duration,
   topic,
+  agreed,
+  onAgreed,
+  agreementError,
   submitting,
   error,
   onSend,
@@ -38,6 +51,13 @@ export function ConfirmStep({
   const t = useTranslations('booking');
   const locale = useLocale();
   const firstName = mindsetter.name.split(' ')[0] ?? mindsetter.name;
+  const agreementRef = useRef<HTMLDivElement>(null);
+
+  function send() {
+    // Puts a keyboard or screen-reader user on what stopped the request.
+    if (!agreed) agreementRef.current?.querySelector('button')?.focus();
+    onSend();
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -67,13 +87,51 @@ export function ConfirmStep({
           {t('step3.note', { name: firstName })}
         </p>
 
+        <div ref={agreementRef} className="flex flex-col gap-2">
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="booking-agreement"
+              checked={agreed}
+              onCheckedChange={onAgreed}
+              disabled={submitting}
+              aria-required="true"
+              aria-invalid={agreementError ? true : undefined}
+              aria-labelledby="booking-agreement-text"
+              aria-describedby={agreementError ? 'booking-agreement-error' : undefined}
+              className={agreementError ? 'mt-0.5 border-error' : 'mt-0.5'}
+            />
+            <label
+              id="booking-agreement-text"
+              htmlFor="booking-agreement"
+              className="cursor-pointer text-base text-foreground"
+            >
+              {t.rich('step3.agreement', {
+                link: (chunks) => (
+                  <Link
+                    href="/session-agreement"
+                    target="_blank"
+                    className="rounded-sm text-primary underline outline-none hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </label>
+          </div>
+          {agreementError ? (
+            <p id="booking-agreement-error" role="alert" className="text-sm font-medium text-error">
+              {t('step3.agreementRequired')}
+            </p>
+          ) : null}
+        </div>
+
         {error ? (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : null}
 
-        <Button type="button" size="lg" className="w-full" loading={submitting} onClick={onSend}>
+        <Button type="button" size="lg" className="w-full" loading={submitting} onClick={send}>
           {submitting ? t('step3.sending') : t('step3.send')}
         </Button>
       </div>

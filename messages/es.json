@@ -1311,14 +1311,7 @@
         "body": "Nuestro equipo revisó tu perfil y ya aparece en Explore Mindsetis, para que otros miembros puedan encontrarte.",
         "cta": "Abrir tu perfil"
       },
-      "rejected": {
-        "subject": "Sobre tu perfil de Mindsetis",
-        "heading": "Todavía no pudimos aprobar tu perfil",
-        "body": "Gracias por unirte a Mindsetis. Nuestro equipo revisó tu perfil y por ahora no pudo añadirlo al catálogo, así que tu página pública está oculta.",
-        "note": "Nota del equipo: «{note}»",
-        "help": "Si quieres actualizar tu perfil o preguntarnos al respecto, escríbenos desde Ayuda y soporte en tu cuenta.",
-        "cta": "Editar tu perfil"
-      }
+      "editProfile": "Editar tu perfil"
     },
     "sessionNotice": {
       "greeting": "Hola, {name}:",
@@ -1498,10 +1491,6 @@
           "body": "Tu panel de un vistazo: próximas sesiones, visitas a tu perfil y lo que requiere tu atención.",
           "title": "El resumen está en camino"
         },
-        "paidSessions": {
-          "body": "Podrás poner tu propio precio y cobrar a través de Mindsetis después de cada sesión. Por ahora todas las sesiones son gratuitas: una buena forma de conseguir tus primeras reseñas.",
-          "title": "Las sesiones de pago están en camino"
-        },
         "reviews": {
           "title": "Las reseñas están en camino",
           "body": "Tras una sesión podrás dejar una reseña, y leer las de otros antes de reservar."
@@ -1659,15 +1648,28 @@
         "description": "Desactívalo mientras no estés disponible — tu perfil sigue visible y el botón de reservar se desactiva con una explicación.",
         "toggle": "Abierto a sesiones 1:1"
       },
+      "about": {
+        "title": "Sobre tus sesiones",
+        "description": "Es lo primero que leen los miembros al reservar contigo. Cuenta en qué trabajaréis y qué se llevarán.",
+        "placeholder": "En esta sesión veremos en qué punto estás, qué te frena y acordaremos tus tres próximos pasos…",
+        "characters": "{count} / {max}"
+      },
       "price": {
         "changeAnytime": "Puedes cambiarlo cuando quieras",
         "description": "Los miembros pueden elegir cualquier duración que actives abajo.",
         "durationsLabel": "Duraciones disponibles",
+        "freeForNow": {
+          "title": "Añade ya tus precios y ofrece sesiones gratuitas por ahora",
+          "prices": "Las sesiones de pago aún no están disponibles en Mindsetis, pero ya puedes añadir tus precios. Los miembros los verán junto a tus sesiones y entenderán el valor de tu tiempo.",
+          "firstSessions": "Tus tres primeras sesiones son gratuitas. Te traen tus primeras reseñas y tu valoración, y ayudan a la comunidad a conocerte. Te avisaremos en cuanto se abran las sesiones de pago."
+        },
         "indicateLabel": "Indica el precio de la sesión",
         "payoutAccount": "Los pagos van a Wise · terminada en 4417 — cámbialo en <earnings>Ganancias</earnings>",
         "payoutGuarantee": "Mindsetis retiene el pago de forma segura hasta que la sesión se complete. Los fondos pasan a tu saldo cuando el miembro confirma la sesión, o automáticamente 48 horas después de la llamada si no se reporta ningún problema.",
         "payoutTitle": "Garantía de pago",
-        "savedAsPaid": "Antes elegiste sesiones de pago. Todavía no están disponibles, así que nadie puede reservar contigo. Guarda esta página con Gratis para empezar a recibir solicitudes.",
+        "pricesHint": "Opcional, en dólares estadounidenses. Por ahora no se cobra a nadie.",
+        "pricesLabel": "Tus precios",
+        "savedAsPaid": "Antes elegiste sesiones de pago. Aún no están disponibles, así que los miembros no pueden reservar contigo. Guarda esta página para empezar a recibir solicitudes.",
         "title": "Precio y duración"
       },
       "topics": {
@@ -1764,10 +1766,17 @@
     "catalogReview": {
       "pendingTitle": "Tu perfil está pendiente de revisión",
       "pendingBody": "El equipo de Mindsetis revisa cada perfil nuevo antes de que aparezca en Explore Mindsetis. Te avisaremos en cuanto esté publicado. Tu página ya funciona con el enlace directo.",
-      "rejectedTitle": "Tu perfil no fue aprobado para el catálogo",
-      "rejectedBody": "Por ahora tu perfil no aparece en Explore Mindsetis y tu página pública está oculta. Actualiza tu perfil y escríbenos desde Ayuda y soporte si tienes preguntas.",
-      "rejectedNote": "Nota del equipo: «{note}»",
-      "rejectedCta": "Editar tu perfil"
+      "rejectedTitle": "Tu perfil necesita algunos cambios",
+      "rejectedBody": "Hasta que lo aprobemos, tu perfil no aparece en Explore Mindsetis y los demás no pueden ver tu página. Actualízalo y envíalo de nuevo a revisión.",
+      "rejectedNote": "Qué cambiar:\n{note}",
+      "rejectedCta": "Editar tu perfil",
+      "resend": "Enviar de nuevo a revisión",
+      "resendSent": "Enviado. Te escribiremos cuando lo hayamos revisado.",
+      "resendSaveFirst": "Guarda primero tus cambios y luego envía tu perfil a revisión.",
+      "resendNotReady": "Tu perfil aún no está listo. Comprueba que tu nombre, usuario y foto estén rellenados y que tu página esté publicada.",
+      "resendFailed": "No pudimos enviar tu perfil. Inténtalo de nuevo en un minuto.",
+      "resubmittedTitle": "Tu perfil está de nuevo en revisión",
+      "resubmittedBody": "Gracias por actualizarlo. Te escribiremos cuando lo hayamos revisado. Hasta entonces, los demás no pueden ver tu página."
     }
   },
   "bookings": {
@@ -1979,7 +1988,11 @@
       "reasons": {
         "did_not_take_place": "La sesión no se celebró",
         "no_show": "{name} no se presentó",
+        "late_or_left_early": "{name} llegó muy tarde o se fue antes",
         "technical": "Problema técnico",
+        "inappropriate": "Comportamiento grosero o inapropiado",
+        "spam_or_payment": "Spam o petición de pago fuera de Mindsetis",
+        "recorded_without_permission": "Grabó o compartió la sesión sin permiso",
         "other": "Otra cosa"
       },
       "reasonRequired": "Elige qué pasó.",
@@ -2076,8 +2089,12 @@
     "reasons": {
       "did_not_take_place": "La sesión no tuvo lugar",
       "no_show": "No se presentó",
-      "other": "Otro motivo",
-      "technical": "Problema técnico"
+      "late_or_left_early": "Llegó tarde o se fue antes",
+      "technical": "Problema técnico",
+      "inappropriate": "Comportamiento inapropiado",
+      "spam_or_payment": "Spam o pago fuera de Mindsetis",
+      "recorded_without_permission": "Grabada sin permiso",
+      "other": "Otro motivo"
     },
     "relative": {
       "justNow": "Ahora mismo"
@@ -2094,7 +2111,7 @@
       },
       "profile_rejected": {
         "label": "Catálogo",
-        "text": "Tu perfil no fue aprobado para el catálogo"
+        "text": "Tu perfil necesita algunos cambios antes de publicarse"
       },
       "report_received": {
         "label": "Nueva denuncia",
@@ -2174,6 +2191,16 @@
     "backToCatalog": "Volver al catálogo",
     "freeSession": "Sesión 1:1 gratuita",
     "loading": "Detectando tu zona horaria…",
+    "overview": {
+      "title": "Sobre la sesión",
+      "about": "Qué esperar",
+      "topics": "Temas",
+      "durationAndPrice": "Duración y precio",
+      "usualPrice": "Precio habitual:",
+      "freeNow": "Gratis ahora",
+      "freeNote": "Por ahora todas las sesiones en Mindsetis son gratuitas, así que no hay nada que pagar.",
+      "continue": "Elegir fecha y hora"
+    },
     "step1": {
       "title": "Elige fecha y hora",
       "duration": "Duración",
@@ -2219,6 +2246,8 @@
       "summary": "Resumen de la reserva",
       "free": "Gratis",
       "note": "Esta sesión es gratuita, así que no hay nada que pagar. {name} confirmará tu solicitud y recibirás un correo con el enlace de la reunión cuando la acepte.",
+      "agreement": "Acepto el <link>Acuerdo de Sesión</link>: lo que se comparta en la sesión queda entre nosotros y no la grabaré ni la publicaré sin permiso.",
+      "agreementRequired": "Acepta el Acuerdo de Sesión para enviar tu solicitud.",
       "send": "Enviar solicitud",
       "sending": "Enviando…"
     },
@@ -2379,6 +2408,7 @@
     "meetingUrlInvalid": "Introduce un enlace completo https:// de Google Meet, Zoom, Microsoft Teams, Webex, Whereby o Jitsi.",
     "meetingAutoFailed": "No hemos podido crear un enlace de Google Meet ahora. Añade tu propio enlace de reunión para aceptar.",
     "sessionRequestRequired": "Cuéntale al Mindsetter en qué quieres trabajar.",
+    "sessionPriceRange": "Introduce un precio entre {min} y {max}.",
     "sessionRequestMax": "Tu solicitud no puede superar los {max} caracteres.",
     "reportMax": "Máximo {max} caracteres.",
     "reportDetailsRequired": "Cuéntanos un poco más sobre lo que pasó (al menos 10 caracteres).",
@@ -2813,6 +2843,64 @@
       "contact": {
         "heading": "¿Tienes preguntas sobre este documento?",
         "body": "Escribe a legal@mindsetis.com y te responderemos en un plazo de cinco días hábiles."
+      }
+    },
+    "sessionAgreement": {
+      "title": "Acuerdo de Sesión",
+      "lastUpdated": "Última actualización: 15 de diciembre de 2026",
+      "intro": [
+        "Estas son las reglas de una sesión 1:1 en Mindsetis. Las aceptas al enviar una solicitud de sesión."
+      ],
+      "sections": [
+        {
+          "heading": "Lo que se comparte es privado",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "La otra persona puede compartir su experiencia personal, información de su negocio o ejemplos. No los publiques, no los transmitas ni los uses fuera de la sesión sin su consentimiento por escrito."
+            }
+          ]
+        },
+        {
+          "heading": "Grabación",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "No grabes, no transcribas ni uses un asistente de notas con IA salvo que ambos lo acordéis antes de que empiece la sesión."
+            }
+          ]
+        },
+        {
+          "heading": "Tu responsabilidad",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Si compartes o usas esta información sin consentimiento, eres responsable de las consecuencias, incluidas las reclamaciones de la otra persona."
+            }
+          ]
+        },
+        {
+          "heading": "Experiencia, no asesoramiento profesional",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Las sesiones son una conversación sobre experiencia personal. No sustituyen el asesoramiento legal, financiero ni médico."
+            }
+          ]
+        },
+        {
+          "heading": "El papel de Mindsetis",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Mindsetis conecta a las personas. No forma parte de la conversación, no graba las sesiones y no responde de lo que digan o hagan los participantes."
+            }
+          ]
+        }
+      ],
+      "contact": {
+        "heading": "¿Tienes preguntas sobre este documento?",
+        "body": "Escribe a support@mindsetis.com."
       }
     }
   },

@@ -1311,14 +1311,7 @@
         "body": "Our team has reviewed your profile, and it now appears in Explore Mindsetis, so other members can find you.",
         "cta": "Open your profile"
       },
-      "rejected": {
-        "subject": "About your Mindsetis profile",
-        "heading": "We couldn’t approve your profile yet",
-        "body": "Thank you for joining Mindsetis. Our team reviewed your profile and couldn’t add it to the catalog for now, so your public page is hidden.",
-        "note": "A note from the team: “{note}”",
-        "help": "If you’d like to update your profile or ask us about it, write to us through Help & Support in your account.",
-        "cta": "Edit your profile"
-      }
+      "editProfile": "Edit your profile"
     },
     "sessionNotice": {
       "greeting": "Hi {name},",
@@ -1498,10 +1491,6 @@
           "body": "Your dashboard at a glance: upcoming sessions, profile views, and what needs your attention.",
           "title": "Overview is on the way"
         },
-        "paidSessions": {
-          "body": "You’ll be able to set your own price and get paid through Mindsetis after each session. For now all sessions are free — a good way to gain your first reviews.",
-          "title": "Paid sessions are on the way"
-        },
         "reviews": {
           "title": "Reviews are on the way",
           "body": "After a session you'll be able to leave a review, and read what others said before you book."
@@ -1659,15 +1648,28 @@
         "description": "Turn this off while you are away — your profile stays visible, the Book a Session button becomes disabled with an explanation.",
         "toggle": "Open for 1:1 sessions"
       },
+      "about": {
+        "title": "About your sessions",
+        "description": "Members read this first when they book you. Say what you’ll work on together and what they’ll leave with.",
+        "placeholder": "In this session we’ll look at where you are now, find what’s holding you back and agree on your next three steps…",
+        "characters": "{count} / {max}"
+      },
       "price": {
         "changeAnytime": "You can change this anytime",
         "description": "Members can pick any duration you enable below.",
         "durationsLabel": "Available durations",
+        "freeForNow": {
+          "title": "Add your prices now, offer free sessions for now",
+          "prices": "Paid sessions aren’t available on Mindsetis yet, but you can already add your prices. Members will see them next to your sessions and understand the value of your time.",
+          "firstSessions": "Your first three sessions are free. They bring you your first reviews and rating, and help the community get to know you. We’ll let you know as soon as paid sessions open."
+        },
         "indicateLabel": "Indicate session price",
         "payoutAccount": "Payouts go to Wise · ending 4417 — change it in <earnings>Earnings</earnings>",
         "payoutGuarantee": "Payments are held safely by Mindsetis until the session is completed. Funds are released to your balance once the member confirms the session, or automatically within 48 hours after the call if no issues are reported.",
         "payoutTitle": "Payout Guarantee",
-        "savedAsPaid": "You chose paid sessions earlier. They aren’t available yet, so members can’t book you. Save this page with Free to start receiving requests.",
+        "pricesHint": "Optional, in US dollars. Nobody is charged for now.",
+        "pricesLabel": "Your prices",
+        "savedAsPaid": "You chose paid sessions earlier. They aren’t available yet, so members can’t book you. Save this page to start receiving requests.",
         "title": "Price and duration"
       },
       "topics": {
@@ -1764,10 +1766,17 @@
     "catalogReview": {
       "pendingTitle": "Your profile is waiting for review",
       "pendingBody": "The Mindsetis team looks at every new profile before it appears in Explore Mindsetis. We’ll let you know as soon as it’s there. Your page already works by direct link.",
-      "rejectedTitle": "Your profile wasn’t approved for the catalog",
-      "rejectedBody": "For now your profile isn’t shown in Explore Mindsetis and your public page is hidden. Update your profile, and write to us through Help & Support if you have questions.",
-      "rejectedNote": "Note from the team: “{note}”",
-      "rejectedCta": "Edit your profile"
+      "rejectedTitle": "Your profile needs a few changes",
+      "rejectedBody": "Until we approve it, your profile isn’t shown in Explore Mindsetis and other people can’t see your page. Update it, then send it for review again.",
+      "rejectedNote": "What to change:\n{note}",
+      "rejectedCta": "Edit your profile",
+      "resend": "Send for review again",
+      "resendSent": "Sent. We’ll email you once we’ve looked at it.",
+      "resendSaveFirst": "Save your changes first, then send your profile for review.",
+      "resendNotReady": "Your profile isn’t ready yet. Check that your name, username and photo are filled in and your page is published.",
+      "resendFailed": "Your profile wasn’t sent. Try again in a minute.",
+      "resubmittedTitle": "Your profile is back in review",
+      "resubmittedBody": "Thank you for the update. We’ll email you once we’ve looked at it. Until then, other people can’t see your page."
     }
   },
   "bookings": {
@@ -1979,7 +1988,11 @@
       "reasons": {
         "did_not_take_place": "The session did not take place",
         "no_show": "{name} did not show up",
+        "late_or_left_early": "{name} came very late or left early",
         "technical": "Technical problem",
+        "inappropriate": "Rude or inappropriate behavior",
+        "spam_or_payment": "Spam or asking for payment outside Mindsetis",
+        "recorded_without_permission": "Recorded or shared the session without permission",
         "other": "Something else"
       },
       "reasonRequired": "Choose what happened.",
@@ -2076,8 +2089,12 @@
     "reasons": {
       "did_not_take_place": "The session did not take place",
       "no_show": "No-show",
-      "other": "Something else",
-      "technical": "Technical problem"
+      "late_or_left_early": "Came late or left early",
+      "technical": "Technical problem",
+      "inappropriate": "Inappropriate behavior",
+      "spam_or_payment": "Spam or payment outside Mindsetis",
+      "recorded_without_permission": "Recorded without permission",
+      "other": "Something else"
     },
     "relative": {
       "justNow": "Just now"
@@ -2094,7 +2111,7 @@
       },
       "profile_rejected": {
         "label": "Catalog",
-        "text": "Your profile wasn’t approved for the catalog"
+        "text": "Your profile needs a few changes before it goes live"
       },
       "report_received": {
         "label": "New report",
@@ -2174,6 +2191,16 @@
     "backToCatalog": "Back to catalog",
     "freeSession": "Free 1:1 session",
     "loading": "Loading your time zone…",
+    "overview": {
+      "title": "About the session",
+      "about": "What to expect",
+      "topics": "Topics",
+      "durationAndPrice": "Duration and price",
+      "usualPrice": "Usual price:",
+      "freeNow": "Free now",
+      "freeNote": "All sessions on Mindsetis are free for now, so there’s nothing to pay.",
+      "continue": "Choose date and time"
+    },
     "step1": {
       "title": "Choose date and time",
       "duration": "Duration",
@@ -2219,6 +2246,8 @@
       "summary": "Booking summary",
       "free": "Free",
       "note": "This session is free, so there’s nothing to pay. {name} will confirm your request, and you’ll get an email with the meeting link once they accept.",
+      "agreement": "I agree to the <link>Session Agreement</link>: what’s shared in the session stays between us, and I won’t record or publish it without permission.",
+      "agreementRequired": "Agree to the Session Agreement to send your request.",
       "send": "Send request",
       "sending": "Sending…"
     },
@@ -2379,6 +2408,7 @@
     "meetingUrlInvalid": "Enter a full https:// link to Google Meet, Zoom, Microsoft Teams, Webex, Whereby or Jitsi.",
     "meetingAutoFailed": "We couldn't create a Google Meet link right now. Add your own meeting link to accept.",
     "sessionRequestRequired": "Tell the Mindsetter what you'd like to work through.",
+    "sessionPriceRange": "Enter a price from {min} to {max}.",
     "sessionRequestMax": "Your request must be at most {max} characters.",
     "reportMax": "Keep it to {max} characters.",
     "reportDetailsRequired": "Tell us a bit more about what happened (at least 10 characters).",
@@ -2814,6 +2844,64 @@
         "heading": "Questions about this document?",
         "body": "Write to legal@mindsetis.com and we will answer within five working days."
       }
+    },
+    "sessionAgreement": {
+      "title": "Session Agreement",
+      "lastUpdated": "Last updated 15 December 2026",
+      "intro": [
+        "These are the rules of a 1:1 session on Mindsetis. You agree to them when you send a session request."
+      ],
+      "sections": [
+        {
+          "heading": "What’s shared stays private",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "The other person may share personal experience, business information or examples. Don’t publish, pass on or use them outside the session without their written consent."
+            }
+          ]
+        },
+        {
+          "heading": "Recording",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Don’t record, transcribe or use an AI note-taker unless you both agree before the session starts."
+            }
+          ]
+        },
+        {
+          "heading": "Your responsibility",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "If you share or use this information without consent, you are responsible for the consequences, including claims from the other person."
+            }
+          ]
+        },
+        {
+          "heading": "Experience, not professional advice",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Sessions are a conversation about personal experience. They don’t replace legal, financial or medical advice."
+            }
+          ]
+        },
+        {
+          "heading": "The role of Mindsetis",
+          "blocks": [
+            {
+              "type": "paragraph",
+              "text": "Mindsetis connects people. It isn’t a party to the conversation, doesn’t record sessions and isn’t responsible for what participants say or do."
+            }
+          ]
+        }
+      ],
+      "contact": {
+        "heading": "Questions about this document?",
+        "body": "Write to support@mindsetis.com."
+      }
     }
   },
   "upgradeToMindsetter": {
@@ -3124,7 +3212,8 @@
         "industryPending": "Industry to review",
         "catalogWaiting": "Waiting for review",
         "catalogNotReady": "Profile not finished",
-        "catalogRejected": "Not approved"
+        "catalogRejected": "Not approved",
+        "catalogResubmitted": "Sent for review again"
       },
       "count": "{count, plural, one {# user} other {# users}}",
       "empty": "No users match these filters.",
@@ -3174,9 +3263,9 @@
         "publish": "Publish page",
         "unpublish": "Hide page",
         "publishHint": "Visitors, guests included, see published pages only. A hidden person leaves the catalog, and only they and the team can open their page.",
-        "block": "Block account",
+        "block": "Block account…",
         "unblock": "Unblock account",
-        "blockHint": "A blocked account disappears from the site and can’t act in the app.",
+        "blockHint": "Closes the account: the profile disappears from the site and the person can’t act in the app. You can send them a letter.",
         "approveIndustry": "Approve industry",
         "rejectIndustry": "Reject industry",
         "industryHint": "The own industry is shown on the profile only after approval.",
@@ -3186,22 +3275,21 @@
         "catalogStatus": {
           "pending": "Waiting for review",
           "approved": "Approved",
-          "rejected": "Not approved"
+          "rejected": "Not approved",
+          "resubmitted": "Sent for review again"
         },
         "catalogNotReady": "This profile isn’t finished yet, so the person won’t appear in the catalog even after approval.",
         "catalogReviewed": "Decided {date} by {name}",
         "catalogReviewedNoName": "Decided {date}",
-        "catalogNote": "Note to the person: {note}",
+        "catalogNote": "What to change:\n{note}",
         "catalogSelf": "You can’t review your own profile.",
         "approveCatalog": "Approve",
         "rejectCatalog": "Reject…",
         "approveSaved": "Approved. The person was told by email.",
         "rejectSaved": "Rejected. The person was told by email.",
-        "rejectTitle": "Reject this profile?",
-        "rejectBody": "The person is told by email, their public page is hidden and they stay out of the catalog. You can approve them later.",
-        "rejectNoteLabel": "Note to the person (optional)",
-        "rejectNotePlaceholder": "What should they fix before you look again?",
-        "rejectConfirm": "Reject profile",
+        "rejectTitle": "Ask for changes to this profile?",
+        "rejectBody": "The person gets this email and a “Send for review again” button in their account. Their page stays hidden until you approve it.",
+        "rejectConfirm": "Reject and send",
         "teamRoleTitle": "Team role",
         "teamRoleHint": "Who gets into this panel and what they can do. Admin: everything, including the team. Manager: everything except team roles. Moderator: reviews profiles, reports and reviews.",
         "teamRoleSelf": "You can’t change your own team role.",
@@ -3224,14 +3312,18 @@
         "blockTeamHint": "A person with a team role can’t be blocked. Remove the team role first.",
         "cancel": "Cancel",
         "confirmBlockTitle": "Block this account?",
-        "confirmBlockBody": "Their profile and public page disappear from the site, and they can’t act in the app until you unblock them.",
-        "confirmBlock": "Block",
+        "confirmBlockBody": "The profile and page disappear from the site, and the person can’t act in the app until you unblock them. Use this when Mindsetis isn’t a fit; to ask for changes, use Reject.",
+        "confirmBlock": "Block and send",
         "moderationTitle": "Moderation",
         "accessTitle": "Access & safety",
         "verifyTitle": "Verification",
         "publishTitle": "Public page",
         "industryTitle": "Own industry",
-        "blockTitle": "Account access"
+        "blockTitle": "Account access",
+        "catalogResubmitted": "The person asked for another review on {date}.",
+        "savedNoEmail": "Saved, but the email wasn’t sent. Write to the person yourself.",
+        "confirmBlockNoEmail": "Block without an email",
+        "blockSaved": "Blocked. The person was told by email."
       },
       "history": "Activity",
       "sections": {
@@ -3286,7 +3378,6 @@
         "approved": "Approved",
         "rejected": "Rejected"
       },
-      "statusLabel": "Status",
       "applicant": {
         "guest": "Guest",
         "member": "Member",
@@ -3302,11 +3393,27 @@
       "empty": "No applications.",
       "export": "Export CSV",
       "saved": "Status saved",
-      "description": "Applications from the Ambassadors section of the home page.",
+      "description": "Applications from the Ambassadors section of the home page. Accepting or declining opens a ready email you can edit.",
       "searchPlaceholder": "Name or email",
       "filters": {
         "type": "Applicant"
-      }
+      },
+      "accept": "Accept…",
+      "decline": "Decline…",
+      "markReviewed": "Mark as reviewed",
+      "backToNew": "Move back to New",
+      "acceptTitle": "Accept {name} as an ambassador?",
+      "acceptBody": "Write what happens next, then send.",
+      "acceptConfirm": "Accept and send",
+      "acceptConfirmNoEmail": "Accept without an email",
+      "acceptSaved": "Accepted. The person was told by email.",
+      "declineTitle": "Decline {name}’s application?",
+      "declineBody": "The person gets this email. You can accept them later.",
+      "declineConfirm": "Decline and send",
+      "declineConfirmNoEmail": "Decline without an email",
+      "declineSaved": "Declined. The person was told by email.",
+      "savedNoEmail": "Saved, but the email wasn’t sent. Write to the person yourself.",
+      "noAccount": "This person has no Mindsetis account yet. You may want to ask them to sign up with {email}."
     },
     "contacts": {
       "title": "Leads & subscribers",
@@ -3630,7 +3737,11 @@
       "reason": {
         "did_not_take_place": "The session did not take place",
         "no_show": "The other person did not show up",
+        "late_or_left_early": "The other person came very late or left early",
         "technical": "Technical problem",
+        "inappropriate": "Rude or inappropriate behavior",
+        "spam_or_payment": "Spam or asking for payment outside Mindsetis",
+        "recorded_without_permission": "Recorded or shared without permission",
         "other": "Something else"
       },
       "outcome": {
@@ -3728,6 +3839,46 @@
       "language": {
         "en": "English",
         "es": "Spanish"
+      }
+    },
+    "letters": {
+      "noName": "there",
+      "cancel": "Cancel",
+      "noteLabel": "What to change",
+      "notePlaceholder": "For example: add a clear photo and describe your company in one sentence.",
+      "noteHint": "Goes into the email instead of [What to change] and is shown in the person’s account.",
+      "sendEmail": "Send this email",
+      "subjectLabel": "Subject",
+      "bodyLabel": "Email text",
+      "bodyHint": "An empty line starts a new paragraph. The Mindsetis logo and contacts are added automatically.",
+      "buttonHint": "The email also has an “Edit your profile” button.",
+      "errors": {
+        "subjectRequired": "Write a subject.",
+        "subjectMax": "The subject can be up to 150 characters.",
+        "bodyRequired": "Write the email text.",
+        "bodyMax": "The email can be up to 3,500 characters.",
+        "placeholder": "Replace the text in [square brackets] or delete it.",
+        "changesMissing": "Keep [What to change] in the text: your note goes there.",
+        "noteRequired": "Write what the person has to change.",
+        "noteMax": "Use up to 1,000 characters."
+      },
+      "drafts": {
+        "changes": {
+          "subject": "A few changes before your profile goes live",
+          "body": "Hi {name},\n\nThank you for joining Mindsetis. We’ve looked at your profile, and it needs a few changes before we can show it in Explore.\n\nWhat to change:\n[What to change]\n\nWhen you’ve updated it, press “Send for review again” in your account and we’ll take another look. Until then, other people can’t see your page.\n\nThe Mindsetis team"
+        },
+        "closed": {
+          "subject": "About your Mindsetis account",
+          "body": "Hi {name},\n\nThank you for your interest in Mindsetis. We’ve reviewed your profile, and unfortunately it isn’t a fit for the platform. Mindsetis is built for founders, business owners and CEOs.\n\nWe’ve closed your account, and your page is no longer visible to others.\n\nWe wish you the best with your work.\n\nThe Mindsetis team"
+        },
+        "ambassadorAccepted": {
+          "subject": "Welcome to the Mindsetis Ambassadors",
+          "body": "Hi {name},\n\nYour application has been accepted: you’re now a Mindsetis Ambassador. Thank you for wanting to build this community with us.\n\nWhat happens next:\n[Next step: a call, a link or instructions]\n\nThe Mindsetis team"
+        },
+        "ambassadorDeclined": {
+          "subject": "About your Ambassador application",
+          "body": "Hi {name},\n\nThank you for applying to become a Mindsetis Ambassador. We’ve read your application and can’t offer you a place in the program right now.\n\nYou’re still welcome on Mindsetis: you can meet people, book sessions and apply again later.\n\nThe Mindsetis team"
+        }
       }
     }
   }

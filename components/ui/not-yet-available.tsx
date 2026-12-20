@@ -35,7 +35,6 @@ export type NotYetAvailableFeature =
   | 'learnMore'
   | 'originals'
   | 'overview'
-  | 'paidSessions'
   | 'reviews';
 
 type NotYetAvailableProps = {

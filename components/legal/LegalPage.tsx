@@ -14,7 +14,8 @@ type LegalSection = {
 
 type LegalPageProps = {
   /** `auth`-style dotted namespace under `legal.*`, e.g. `"legal.privacyPolicy"`. */
-  namespace: 'legal.privacyPolicy' | 'legal.termsOfUse' | 'legal.cookiesPolicy';
+  namespace:
+    'legal.privacyPolicy' | 'legal.termsOfUse' | 'legal.cookiesPolicy' | 'legal.sessionAgreement';
 };
 
 /**
@@ -29,12 +30,14 @@ const TITLE_SIZE: Record<LegalPageProps['namespace'], string> = {
   'legal.privacyPolicy': 'md:text-h2',
   'legal.termsOfUse': 'md:text-h1',
   'legal.cookiesPolicy': 'md:text-h2',
+  'legal.sessionAgreement': 'md:text-h2',
 };
 
 const CONTACT_HEADING_SIZE: Record<LegalPageProps['namespace'], string> = {
   'legal.privacyPolicy': 'text-l',
   'legal.termsOfUse': 'text-m',
   'legal.cookiesPolicy': 'text-l',
+  'legal.sessionAgreement': 'text-l',
 };
 
 /**
@@ -104,8 +107,11 @@ export async function LegalPage({ namespace }: LegalPageProps) {
             <p className="text-[11px] font-bold tracking-[0.3em] text-primary uppercase">
               {tLegal('eyebrow')}
             </p>
+            {/* The gradient is clipped to the box, and these line heights are shorter than the
+                letters: without the padding the tails of "g" and "y" are cut off. The negative
+                margin keeps the spacing as designed. */}
             <h1
-              className={`bg-[image:var(--gradient-primary)] bg-clip-text font-display text-h1 leading-none text-transparent md:leading-[0.9] ${TITLE_SIZE[namespace]}`}
+              className={`-mb-[0.2em] bg-[image:var(--gradient-primary)] bg-clip-text pb-[0.2em] font-display text-h1 leading-none text-transparent md:leading-[0.9] ${TITLE_SIZE[namespace]}`}
             >
               {t('title')}
             </h1>

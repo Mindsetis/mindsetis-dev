@@ -6,24 +6,13 @@ import { useState } from 'react';
 import {
   AddCircleFillIcon,
   IndeterminateCircleFillIcon,
-  RoleLinkIcon,
 } from '@/components/icons/mindsetter-eyebrow-icons';
 import { cn } from '@/lib/utils';
 import type { RoleLink } from '@/lib/validation/mindsetter';
 
 import { isSafeHttpUrl } from './MemberProfileView';
 import styles from './MindsetterProfileView.module.css';
-
-/** Hostname fallback for a link whose scrape never produced a title — a readable "example.com"
- * beats printing the full URL. `null` when the value isn't parseable (already filtered out by
- * `isSafeHttpUrl` above, so this is belt-and-braces). */
-function getHostname(value: string): string | null {
-  try {
-    return new URL(value).hostname;
-  } catch {
-    return null;
-  }
-}
+import { RoleLinkCard } from './RoleLinkCard';
 
 /** Structural shape both `Role` (with `links`) and `Expertise` (without) satisfy — `links` is
  * optional so a caller with no such field (Help) can simply omit it. */
@@ -64,11 +53,11 @@ export interface ExpandableAccordionProps {
  * `'use client'` component specifically so the rest of that large page stays a Server Component;
  * every other section has zero interactivity.
  *
- * SECURITY (do not regress): `item.links[].url`/`.ogImage` are filtered through `isSafeHttpUrl`
- * before ever reaching a real `<a href>`/`<img src>` — this is the exact stored-XSS fix from
- * stage 1.10's review loop (`roleLinkSchema.url`/`.ogImage` are `.refine(isHttpUrl)` at write
- * time; this is the read-side defense-in-depth re-check, same class as `socials`'s stage-1.6
- * fix).
+ * SECURITY (do not regress): `item.links[].url` is filtered through `isSafeHttpUrl` here, and
+ * `.ogImage`/`.favicon` in `RoleLinkCard`, before ever reaching a real `<a href>`/`<img src>` —
+ * this is the exact stored-XSS fix from stage 1.10's review loop (`roleLinkSchema.url`/`.ogImage`
+ * are `.refine(isHttpUrl)` at write time; this is the read-side defense-in-depth re-check, same
+ * class as `socials`'s stage-1.6 fix).
  */
 export function ExpandableAccordion({
   items,
@@ -176,40 +165,14 @@ export function ExpandableAccordion({
                   {safeLinks.length > 0 && (
                     // 2 equal columns (1 on mobile), 20px column gap, 8px row gap — item 9.
                     <div className="grid grid-cols-1 gap-x-5 gap-y-2 md:grid-cols-2">
-                      {safeLinks.map((link, linkIndex) => {
-                        const previewImage = isSafeHttpUrl(link.ogImage) ? link.ogImage : null;
-                        // The link's own title — scraped from the page, or whatever the
-                        // Mindsetter typed over it in the picker (both live in `ogTitle`).
-                        // Falls back to the bare hostname, then to the generic label, so a
-                        // link whose scrape failed still reads as something.
-                        const linkLabel =
-                          link.ogTitle?.trim() || getHostname(link.url) || learnMoreLabel;
-                        return (
-                          <div key={`${link.url}-${linkIndex}`} className="flex flex-col gap-2">
-                            <a
-                              href={link.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={cn(
-                                'inline-flex w-fit items-center gap-1 text-base font-bold',
-                                styles.roleLinkText,
-                              )}
-                            >
-                              <RoleLinkIcon className="size-4 shrink-0" />
-                              <span className="truncate">{linkLabel}</span>
-                            </a>
-                            {previewImage && (
-                              // Hotlinked third-party og:image, not a local/optimizable asset.
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={previewImage}
-                                alt=""
-                                className="h-[170px] w-full rounded-xl object-cover"
-                              />
-                            )}
-                          </div>
-                        );
-                      })}
+                      {safeLinks.map((link, linkIndex) => (
+                        <RoleLinkCard
+                          // The picture is part of the key: a new one gets a fresh chance to load.
+                          key={`${link.url}-${link.ogImage}-${linkIndex}`}
+                          link={link}
+                          learnMoreLabel={learnMoreLabel}
+                        />
+                      ))}
                     </div>
                   )}
                 </div>

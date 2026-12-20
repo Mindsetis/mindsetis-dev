@@ -22,6 +22,7 @@ import {
   setUserRole,
   setUserVerified,
 } from '@/app/[locale]/(app)/admin/actions';
+import { LetterDialog, type LetterResult } from '@/components/admin/LetterDialog';
 import {
   ADMIN_FIELD,
   ADMIN_PANEL,
@@ -40,24 +41,19 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { toast } from '@/components/ui/sonner';
 import { useRouter } from '@/i18n/navigation';
 import type { ActionResult } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { letterName } from '@/lib/validation/letters';
 import type { StaffRole } from '@/lib/validation/roles';
 
 type CatalogStatus = 'pending' | 'approved' | 'rejected';
 
 type AdminUserActionsProps = {
   userId: string;
+  /** First name for the greeting in the letters; null when the profile has none yet. */
+  firstName: string | null;
   isSelf: boolean;
   isMindsetter: boolean;
   hasMindsetterPage: boolean;
@@ -75,13 +71,14 @@ type AdminUserActionsProps = {
     /** "Decided 9 Dec 2026, 10:12 by Name", already formatted; null before any decision. */
     reviewedLabel: string | null;
     note: string | null;
+    /** Rejected, and the person asked for another look: the date, already formatted. */
+    resubmittedLabel: string | null;
   };
   /** What the VIEWER's team role may do (the Server Actions check again). */
   can: { manage: boolean; moderate: boolean; team: boolean };
 };
 
 type RoleChoice = StaffRole | 'none';
-type ConfirmKind = 'block' | null;
 
 type Row = {
   key: string;
@@ -102,7 +99,6 @@ type Row = {
 const ROW_BUTTON = 'h-10 px-4 text-sm';
 const DANGER_BUTTON =
   'border-error/60 text-error hover:border-error hover:bg-error/10 hover:text-error active:text-error';
-const MAX_NOTE = 1000;
 const ROLE_CHOICES: RoleChoice[] = ['none', 'admin', 'manager', 'moderator'];
 
 /**
@@ -111,30 +107,38 @@ const ROLE_CHOICES: RoleChoice[] = ['none', 'admin', 'manager', 'moderator'];
  * they never look like routine buttons. A row shows only for a viewer whose team role may use it
  * (`can`; moderators review, managers also edit and block, only admins give roles). Each button
  * calls one Server Action (which re-checks the permission; the database writes the activity log),
- * then refreshes the page so every badge and the log show the new state. Blocking, rejecting and
- * team-role changes ask for confirmation first.
+ * then refreshes the page so every badge and the log show the new state. Team-role changes ask for
+ * confirmation first; rejecting and blocking open the letter the person gets (`LetterDialog`).
  */
 export function AdminUserActions(props: AdminUserActionsProps) {
   const t = useTranslations('admin.user.actions');
+  const tLetters = useTranslations('admin.letters');
   const tErrors = useTranslations('admin.errors');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [confirm, setConfirm] = useState<ConfirmKind>(null);
-  const [rejectOpen, setRejectOpen] = useState(false);
-  const [note, setNote] = useState('');
+  const [letterOpen, setLetterOpen] = useState<'reject' | 'block' | null>(null);
   const currentRole: RoleChoice = props.teamRole ?? 'none';
   const [roleChoice, setRoleChoice] = useState<RoleChoice>(currentRole);
   const [roleConfirm, setRoleConfirm] = useState<RoleChoice | null>(null);
 
+  /** "…told by email" only when the email was really queued; null = it wasn't (show a warning). */
+  const emailMessage = (data: unknown, told: string): string | null => {
+    const { changed, emailed } = data as { changed?: boolean; emailed?: boolean | null };
+    if (emailed) return told;
+    return changed && emailed === false ? null : t('saved');
+  };
+
   const run = (
     action: () => Promise<ActionResult<unknown>>,
-    message?: (data: unknown) => string,
+    message?: (data: unknown) => string | null,
     onDone?: () => void,
   ) => {
     startTransition(async () => {
       const result = await action();
       if (result.ok) {
-        toast.success(message ? message(result.data) : t('saved'));
+        const text = message ? message(result.data) : t('saved');
+        if (text === null) toast.warning(t('savedNoEmail'));
+        else toast.success(text);
         onDone?.();
         router.refresh();
       } else {
@@ -148,19 +152,27 @@ export function AdminUserActions(props: AdminUserActionsProps) {
   const moderation: Row[] = [];
 
   if (can.moderate) {
-    const { status, ready, reviewedLabel, note: reviewNote } = props.catalog;
+    const { status, ready, reviewedLabel, note: reviewNote, resubmittedLabel } = props.catalog;
     moderation.push({
       key: 'catalog',
       icon: <ListChecks />,
-      tone: status === 'approved' ? 'success' : status === 'rejected' ? 'danger' : 'warning',
+      tone:
+        status === 'approved'
+          ? 'success'
+          : status === 'rejected' && !resubmittedLabel
+            ? 'danger'
+            : 'warning',
       title: t('catalogTitle'),
-      detail: t(`catalogStatus.${status}`),
+      detail: t(`catalogStatus.${resubmittedLabel ? 'resubmitted' : status}`),
       hint: t('catalogHint'),
       extra: (
         <span className="flex flex-col gap-1 text-sm text-muted-foreground sm:max-w-[440px]">
+          {resubmittedLabel ? <span className="text-[#f5b74f]">{resubmittedLabel}</span> : null}
           {reviewedLabel && status !== 'pending' ? <span>{reviewedLabel}</span> : null}
           {reviewNote ? (
-            <span className="break-words">{t('catalogNote', { note: reviewNote })}</span>
+            <span className="break-words whitespace-pre-line">
+              {t('catalogNote', { note: reviewNote })}
+            </span>
           ) : null}
           {!ready ? <span className="text-[#f5b74f]">{t('catalogNotReady')}</span> : null}
           {props.isSelf ? <span>{t('catalogSelf')}</span> : null}
@@ -178,8 +190,7 @@ export function AdminUserActions(props: AdminUserActionsProps) {
             onClick={() =>
               run(
                 () => reviewProfile({ userId, decision: 'approved' }),
-                (data) =>
-                  (data as { changed?: boolean }).changed ? t('approveSaved') : t('saved'),
+                (data) => emailMessage(data, t('approveSaved')),
               )
             }
           >
@@ -191,10 +202,7 @@ export function AdminUserActions(props: AdminUserActionsProps) {
             variant="outline"
             className={cn(ROW_BUTTON, DANGER_BUTTON)}
             disabled={isPending || props.isSelf}
-            onClick={() => {
-              setNote(status === 'rejected' ? (reviewNote ?? '') : '');
-              setRejectOpen(true);
-            }}
+            onClick={() => setLetterOpen('reject')}
           >
             {t('rejectCatalog')}
           </Button>
@@ -315,7 +323,7 @@ export function AdminUserActions(props: AdminUserActionsProps) {
           // A person with a team role can't be blocked (the server refuses too) — remove the
           // role first; nor can you block yourself.
           disabled={isPending || props.isSelf || props.teamRole !== null}
-          onClick={() => setConfirm('block')}
+          onClick={() => setLetterOpen('block')}
         >
           {t('block')}
         </Button>
@@ -365,17 +373,6 @@ export function AdminUserActions(props: AdminUserActionsProps) {
     });
   }
 
-  const confirmCopy =
-    confirm === 'block'
-      ? { title: t('confirmBlockTitle'), body: t('confirmBlockBody'), cta: t('confirmBlock') }
-      : null;
-
-  const onConfirm = () => {
-    const kind = confirm;
-    setConfirm(null);
-    if (kind === 'block') run(() => setUserBlocked({ userId, value: true }));
-  };
-
   const onConfirmRole = () => {
     const next = roleConfirm;
     setRoleConfirm(null);
@@ -388,17 +385,26 @@ export function AdminUserActions(props: AdminUserActionsProps) {
     );
   };
 
-  const onReject = () => {
-    const text = note.trim();
+  const onReject = ({ letter, note }: LetterResult) =>
     run(
-      () => reviewProfile({ userId, decision: 'rejected', note: text || undefined }),
-      (data) => ((data as { changed?: boolean }).changed ? t('rejectSaved') : t('saved')),
-      () => {
-        setRejectOpen(false);
-        setNote('');
-      },
+      () => reviewProfile({ userId, decision: 'rejected', note, letter }),
+      (data) => emailMessage(data, t('rejectSaved')),
+      () => setLetterOpen(null),
     );
-  };
+
+  const onBlock = ({ letter }: LetterResult) =>
+    run(
+      () => setUserBlocked({ userId, value: true, letter: letter ?? undefined }),
+      (data) => emailMessage(data, t('blockSaved')),
+      () => setLetterOpen(null),
+    );
+
+  const draft = (kind: 'changes' | 'closed') => ({
+    subject: tLetters(`drafts.${kind}.subject`),
+    body: tLetters(`drafts.${kind}.body`, {
+      name: letterName(props.firstName, tLetters('noName')),
+    }),
+  });
 
   const renderRows = (rows: Row[], divider: string) => (
     <ul className={cn('flex flex-col divide-y', divider)}>
@@ -452,19 +458,6 @@ export function AdminUserActions(props: AdminUserActionsProps) {
         </section>
       ) : null}
 
-      <AlertDialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{confirmCopy?.title}</AlertDialogTitle>
-            <AlertDialogDescription>{confirmCopy?.body}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={onConfirm}>{confirmCopy?.cta}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
       <AlertDialog
         open={roleConfirm !== null}
         onOpenChange={(open) => !open && setRoleConfirm(null)}
@@ -485,46 +478,33 @@ export function AdminUserActions(props: AdminUserActionsProps) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Dialog open={rejectOpen} onOpenChange={(open) => !isPending && setRejectOpen(open)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('rejectTitle')}</DialogTitle>
-            <DialogDescription>{t('rejectBody')}</DialogDescription>
-          </DialogHeader>
-          <label className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-            {t('rejectNoteLabel')}
-            <textarea
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              maxLength={MAX_NOTE}
-              rows={4}
-              placeholder={t('rejectNotePlaceholder')}
-              className={cn(ADMIN_FIELD, 'h-auto py-2')}
-            />
-          </label>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isPending}
-              onClick={() => setRejectOpen(false)}
-            >
-              {t('cancel')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className={DANGER_BUTTON}
-              disabled={isPending}
-              onClick={onReject}
-            >
-              {t('rejectConfirm')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <LetterDialog
+        open={letterOpen === 'reject'}
+        onOpenChange={(open) => setLetterOpen(open ? 'reject' : null)}
+        title={t('rejectTitle')}
+        description={t('rejectBody')}
+        draft={draft('changes')}
+        // A repeated rejection starts from the last note; after a new request it starts empty.
+        askForChanges={{
+          initial: props.catalog.resubmittedLabel ? '' : (props.catalog.note ?? ''),
+        }}
+        confirmLabel={t('rejectConfirm')}
+        danger
+        isPending={isPending}
+        onSubmit={onReject}
+      />
+      <LetterDialog
+        open={letterOpen === 'block'}
+        onOpenChange={(open) => setLetterOpen(open ? 'block' : null)}
+        title={t('confirmBlockTitle')}
+        description={t('confirmBlockBody')}
+        draft={draft('closed')}
+        confirmLabel={t('confirmBlock')}
+        confirmWithoutEmailLabel={t('confirmBlockNoEmail')}
+        danger
+        isPending={isPending}
+        onSubmit={onBlock}
+      />
     </div>
   );
 }

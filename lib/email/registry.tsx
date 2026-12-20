@@ -69,6 +69,6 @@ export const emailTemplateRegistry: { [K in EmailTemplateKey]: EmailTemplateDefi
   },
   profile_review: {
     render: (props, locale) => <ProfileReviewEmail {...props} locale={locale} />,
-    subject: (props, locale) => profileReviewEmailSubject(props, locale),
+    subject: (_props, locale) => profileReviewEmailSubject(locale),
   },
 };
