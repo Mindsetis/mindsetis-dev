@@ -155,6 +155,17 @@ export function youtubeThumbnailUrl(url: string | null | undefined): string | nu
   return video?.provider === 'youtube' ? `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg` : null;
 }
 
+/**
+ * The same cover as a list to try in order, for a place that can fall back when one doesn't load.
+ * `maxresdefault.jpg` first: it is sharper and true 16:9, while `hqdefault.jpg` is 4:3 with black
+ * bars baked in. A video without the large one answers with a 120px grey placeholder.
+ * Empty for anything that isn't a YouTube video.
+ */
+export function youtubeThumbnailCandidates(url: string): string[] {
+  const fallback = youtubeThumbnailUrl(url);
+  return fallback ? [fallback.replace('hqdefault', 'maxresdefault'), fallback] : [];
+}
+
 export type VimeoMeta = {
   orientation: VideoOrientation;
   /** Vimeo CDN cover image, or `null` when Vimeo didn't give a usable one. */

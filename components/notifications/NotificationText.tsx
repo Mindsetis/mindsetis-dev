@@ -14,6 +14,7 @@ import {
   type NotificationItem,
   type NotificationType,
 } from '@/lib/notifications/types';
+import { SESSION_REPORT_REASONS, type SessionReportReason } from '@/lib/sessions/rules';
 import { cn } from '@/lib/utils';
 
 /** Colour of the small uppercase type label (Figma: amber request, blue info, green good news). */
@@ -45,9 +46,6 @@ const TONE: Record<NotificationType, Tone> = {
   profile_approved: 'good',
   profile_rejected: 'bad',
 };
-
-const REPORT_REASONS = ['did_not_take_place', 'no_show', 'technical', 'other'] as const;
-type ReportReason = (typeof REPORT_REASONS)[number];
 
 export type NotificationParts = {
   label: string;
@@ -184,8 +182,8 @@ export function useNotificationParts(
       break;
     case 'report_received': {
       text = t(`${key}.text`, { name: payload.reporterName?.trim() || t('someone') });
-      const reason = (REPORT_REASONS as readonly string[]).includes(payload.reason ?? '')
-        ? t(`reasons.${payload.reason as ReportReason}`)
+      const reason = (SESSION_REPORT_REASONS as readonly string[]).includes(payload.reason ?? '')
+        ? t(`reasons.${payload.reason as SessionReportReason}`)
         : null;
       detail = join(reason, when(payload.startsAt));
       break;

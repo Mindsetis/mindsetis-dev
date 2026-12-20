@@ -21,6 +21,11 @@ const COPY: Record<TeamNoticeKind, { heading: string; cta: string }> = {
   ambassador_application: { heading: 'New ambassador application', cta: 'Open applications' },
   session_report: { heading: 'A session was reported', cta: 'Open the report' },
   profile_review: { heading: 'A profile is waiting for review', cta: 'Review the profile' },
+  profile_resubmitted: {
+    heading: 'A profile was sent for review again',
+    cta: 'Review the profile',
+  },
+  new_mindsetter: { heading: 'A member became a Mindsetter', cta: 'Open the profile' },
 };
 
 export function TeamNoticeEmail({

@@ -226,6 +226,7 @@ export default async function AdminUserPage({ params }: AdminUserPageProps) {
 
         <AdminUserActions
           userId={user.id}
+          firstName={user.full_name}
           isSelf={me?.id === user.id}
           isMindsetter={user.account_type === 'mindsetter'}
           hasMindsetterPage={user.hasMindsetterPage}
@@ -255,6 +256,11 @@ export default async function AdminUserPage({ params }: AdminUserPageProps) {
                   })
               : null,
             note: user.catalogReviewNote,
+            resubmittedLabel: user.catalog_resubmitted_at
+              ? tActions('catalogResubmitted', {
+                  date: formatAdminDate(user.catalog_resubmitted_at, locale) ?? '',
+                })
+              : null,
           }}
           can={can}
         />

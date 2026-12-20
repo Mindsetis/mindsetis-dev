@@ -618,7 +618,8 @@ export function RolesForm({ initialRoles, editMode, nextHref }: RolesFormProps) 
     // the route existing, same precedent as the Member wizard's earlier steps).
     // Cabinet mode walks to the next section ("Save & Next"); the wizard continues to step 2/5.
     if (editMode) {
-      form.reset(values);
+      // What was stored, not what was sent: the save refreshes the link previews.
+      form.reset({ roles: result.data.roles });
       notifySaved(nextHref);
       return;
     }

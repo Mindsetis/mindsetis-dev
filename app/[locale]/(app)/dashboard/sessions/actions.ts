@@ -7,6 +7,7 @@ import { createAction } from '@/lib/api';
 import { ActionError } from '@/lib/api/errors';
 import { requireUser } from '@/lib/auth/guards';
 import { PAID_SESSIONS_ENABLED } from '@/lib/config/payments';
+import { pickDurationPrices } from '@/lib/sessions/prices';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createServiceClient } from '@/lib/supabase/service';
 import {
@@ -85,7 +86,11 @@ export const saveSessionSettings = createAction(sessionStepSchema, async (input)
       // Cleared for a Free session even if a price was typed earlier, so a stale amount never
       // lingers behind a Free profile.
       price_cents: input.sessionType === 'paid' ? input.priceCents : null,
+      description: input.description || null,
       durations: input.durations,
+      // Display only while paid sessions are closed. Only for the lengths that are on, so a price
+      // of a switched-off one never stays publicly readable.
+      duration_prices: pickDurationPrices(input.durationPrices, input.durations),
       topics: input.topics,
       timezone: input.timezone,
       weekly_availability: input.weeklyAvailability,

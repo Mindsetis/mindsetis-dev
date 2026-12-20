@@ -300,6 +300,17 @@ export const MAX_TOPIC_LENGTH = 40;
 export const SESSION_DURATIONS = [30, 45, 60, 90] as const;
 export type SessionDuration = (typeof SESSION_DURATIONS)[number];
 
+/** "About your sessions" — what a session gives, shown on the first booking step. */
+export const MAX_SESSION_DESCRIPTION_LENGTH = 800;
+
+/** Price limits per session length, in whole dollars (the database check holds the same in cents). */
+export const MIN_SESSION_PRICE = 1;
+export const MAX_SESSION_PRICE = 10_000;
+const SESSION_PRICE_RANGE = {
+  min: `$${MIN_SESSION_PRICE}`,
+  max: `$${MAX_SESSION_PRICE.toLocaleString('en-US')}`,
+};
+
 /** Recurring weekly-schedule days — the keys of `session_settings.weekly_availability`, and the
  * shorthand that column's own migration comment documents. Not full weekday names. */
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -375,9 +386,23 @@ export function emptyWeeklyAvailability(): WeeklyAvailability {
   return empty;
 }
 
+/** Cents, or `null` = no price typed. Limits are checked below, for enabled lengths only. */
+const durationPriceSchema = z
+  .number()
+  .int(vmsg('sessionPriceRange', SESSION_PRICE_RANGE))
+  .nullable();
+
 export const sessionStepSchema = z
   .object({
     acceptsBookings: z.boolean(),
+    /** Optional. Latin-only is checked below: the field is hidden while bookings are off. */
+    description: z
+      .string()
+      .trim()
+      .max(
+        MAX_SESSION_DESCRIPTION_LENGTH,
+        vmsg('descriptionMax', { max: MAX_SESSION_DESCRIPTION_LENGTH }),
+      ),
     sessionType: z.enum(['free', 'paid']),
     /**
      * Already-converted cents (see file-header note). `null` is valid for a Free session or
@@ -397,6 +422,13 @@ export const sessionStepSchema = z
     durations: z
       .array(z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90)]))
       .max(SESSION_DURATIONS.length),
+    /** `session_settings.duration_prices` — optional, display-only while paid sessions are closed. */
+    durationPrices: z.object({
+      30: durationPriceSchema,
+      45: durationPriceSchema,
+      60: durationPriceSchema,
+      90: durationPriceSchema,
+    }),
     // Latin-only applies to the CUSTOM topics a Mindsetter types; the catalog ones are already
     // English, so the rule costs them nothing.
     topics: z
@@ -424,6 +456,27 @@ export const sessionStepSchema = z
         path: ['priceCents'],
         message: vmsg('priceRequired'),
       });
+    }
+
+    if (!isLatinOnly(data.description)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['description'],
+        message: LATIN_ONLY_MESSAGE,
+      });
+    }
+
+    // A price is optional; a typed one must be within the limits. Only for the lengths that are on:
+    // the others have no visible field and are dropped when saving.
+    for (const minutes of data.durations) {
+      const cents = data.durationPrices[minutes];
+      if (cents !== null && (cents < MIN_SESSION_PRICE * 100 || cents > MAX_SESSION_PRICE * 100)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['durationPrices', minutes],
+          message: vmsg('sessionPriceRange', SESSION_PRICE_RANGE),
+        });
+      }
     }
 
     if (data.topics.length === 0) {

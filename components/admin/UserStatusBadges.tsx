@@ -43,7 +43,11 @@ export async function UserStatusBadges({ user }: { user: AdminUserRow }) {
           <StatusPill tone="muted">{t('badges.catalogNotReady')}</StatusPill>
         )
       ) : user.catalog_status === 'rejected' ? (
-        <StatusPill tone="danger">{t('badges.catalogRejected')}</StatusPill>
+        user.catalog_resubmitted_at && !user.is_blocked ? (
+          <StatusPill tone="warning">{t('badges.catalogResubmitted')}</StatusPill>
+        ) : (
+          <StatusPill tone="danger">{t('badges.catalogRejected')}</StatusPill>
+        )
       ) : null}
       {user.industry_custom && user.industry_custom_status === 'pending' ? (
         <StatusPill tone="warning">{t('badges.industryPending')}</StatusPill>

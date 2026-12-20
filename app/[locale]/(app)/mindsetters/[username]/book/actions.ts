@@ -3,7 +3,7 @@
 import { createAction } from '@/lib/api';
 import { ActionError } from '@/lib/api/errors';
 import { notifySessionInApp } from '@/lib/notifications/server';
-import { requestExpiresAt, SESSION_RULES } from '@/lib/sessions/rules';
+import { requestExpiresAt, SESSION_AGREEMENT_VERSION, SESSION_RULES } from '@/lib/sessions/rules';
 import {
   getBookingEligibility,
   loadBookableMindsetter,
@@ -51,7 +51,7 @@ export const requestSession = createAction(
     if (mindsetter.id === bookerId) {
       throw new ActionError('forbidden', 'You can’t book a session with yourself.');
     }
-    if (!mindsetter.durations.includes(input.durationMin)) {
+    if (!mindsetter.durations.some((minutes) => minutes === input.durationMin)) {
       throw new ActionError('validation_error', 'Choose one of the offered durations.');
     }
     const topic = input.topic?.trim() || undefined;
@@ -140,6 +140,9 @@ export const requestSession = createAction(
         request_message: input.message,
         booker_timezone: isValidTimeZone(input.timeZone) ? input.timeZone : null,
         expires_at: requestExpiresAt(now, startsAt).toISOString(),
+        // The schema lets nothing through without the checkbox.
+        agreement_accepted_at: now.toISOString(),
+        agreement_version: SESSION_AGREEMENT_VERSION,
       })
       .select(
         'id, mindsetter_id, booker_id, starts_at, ends_at, duration_min, topic, request_message, booker_timezone, meet_url',

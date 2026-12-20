@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { SVGProps } from 'react';
+import type { ComponentProps, SVGProps } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { type Control, useController, useForm, useWatch } from 'react-hook-form';
 
@@ -32,19 +32,22 @@ import { type FormBanner, FormErrorAlert } from '@/components/ui/form-error-aler
 import { firstErrorMessage, revealOnInvalid } from '@/components/ui/form-errors';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NotYetAvailable } from '@/components/ui/not-yet-available';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { useValidationMessage } from '@/components/ui/use-validation-message';
 import { useRouter } from '@/i18n/navigation';
 import { PAID_SESSIONS_ENABLED } from '@/lib/config/payments';
+import type { DurationPrices } from '@/lib/sessions/prices';
 import { cn } from '@/lib/utils';
 import { isLatinOnly, LATIN_ONLY_MESSAGE } from '@/lib/validation/common';
 import {
   emptyWeeklyAvailability,
   MAX_CUSTOM_SESSION_TOPICS,
+  MAX_SESSION_DESCRIPTION_LENGTH,
   MAX_SESSION_TOPICS,
   MAX_TOPIC_LENGTH,
   SESSION_DURATIONS,
+  type SessionDuration,
   type SessionStepInput,
   sessionStepSchema,
   type WeeklyAvailability,
@@ -57,7 +60,9 @@ export type SessionsSetupFormProps = {
     acceptsBookings: boolean;
     sessionType: 'free' | 'paid';
     priceCents: number | null;
+    description: string;
     durations: number[];
+    durationPrices: DurationPrices;
     topics: string[];
     timezone: string;
     weeklyAvailability: WeeklyAvailability;
@@ -158,34 +163,157 @@ function DurationsField({ control }: { control: Control<SessionStepInput> }) {
 }
 
 /**
- * The Paid card while paid sessions are closed (`lib/config/payments.ts`): same shape, dimmed, and a
- * click explains what is coming instead of selecting it. `pointer-events-none` is what lets the
- * click reach the `NotYetAvailable` wrapper — disabled controls swallow it.
+ * While paid sessions are closed (`lib/config/payments.ts`) there is nothing to choose between, so
+ * this replaces the Free / Paid cards: every session is free, and the prices below are only shown to
+ * members (client call 10.12.2026).
  */
-function PaidNotAvailableCard() {
-  const tSession = useTranslations('mindsetterOnboarding.session');
+function FreeForNowNote() {
+  const t = useTranslations('dashboard.sessions.price.freeForNow');
 
   return (
-    <NotYetAvailable feature="paidSessions" className="flex w-full rounded-xl">
-      <div className="pointer-events-none grid w-full grid-cols-1 gap-2 rounded-xl border border-border bg-transparent p-4 opacity-50 lg:grid-cols-[auto_1fr] lg:p-5">
-        <span className="flex w-fit items-center">
-          <ShineOptionUncheckedIcon />
-        </span>
-        <span className="text-base font-bold text-primary lg:col-span-2 lg:row-start-2">
-          {tSession('paid.label')}
-        </span>
-        <span
-          aria-hidden="true"
-          className="font-display text-[32px] leading-none text-foreground lg:col-start-2 lg:row-start-1 lg:justify-self-end"
-        >
-          $
-        </span>
-      </div>
-    </NotYetAvailable>
+    <div className="flex flex-col gap-2 rounded-xl border border-[#2a2a2a] p-4">
+      <p className="text-base font-medium text-foreground">{t('title')}</p>
+      <p className="text-tiny text-muted-foreground">{t('prices')}</p>
+      <p className="text-tiny text-muted-foreground">{t('firstSessions')}</p>
+    </div>
   );
 }
 
-/** Free / Paid radio cards with the price nested inside the Paid one, as the frame draws it. */
+/** Dollars with up to two decimals, "." or "," — anything else is refused as it is typed. */
+const PRICE_DRAFT = /^\d{0,6}([.,]\d{0,2})?$/;
+
+/**
+ * A dollar amount kept as the text the person typed, with the cents reported alongside. NOT
+ * `type="number"`: driving that from a parsed value rewrites the field on every key, and typing
+ * "49.50" ended up as "94.95" (found live, 15.12.2026).
+ */
+function PriceInput({
+  cents,
+  onCents,
+  ...props
+}: Omit<ComponentProps<typeof Input>, 'type' | 'value' | 'onChange' | 'className'> & {
+  cents: number | null;
+  onCents: (cents: number | null) => void;
+}) {
+  const [draft, setDraft] = useState(
+    cents === null ? '' : (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2),
+  );
+
+  return (
+    <Input
+      {...props}
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      className="h-12 w-full min-w-0 rounded-xl pl-8"
+      value={draft}
+      onChange={(event) => {
+        const raw = event.target.value.trim();
+        if (!PRICE_DRAFT.test(raw)) return;
+        setDraft(raw);
+        const dollars = Number.parseFloat(raw.replace(',', '.'));
+        onCents(Number.isNaN(dollars) ? null : Math.round(dollars * 100));
+      }}
+    />
+  );
+}
+
+/** One optional price per enabled length. Display-only for now — see `FreeForNowNote`. */
+function DurationPricesField({ control }: { control: Control<SessionStepInput> }) {
+  const t = useTranslations('dashboard.sessions.price');
+  const tSession = useTranslations('mindsetterOnboarding.session');
+  const tValidation = useValidationMessage();
+  const { field, fieldState } = useController({ control, name: 'durationPrices' });
+  const enabled = useWatch({ control, name: 'durations' });
+  // RHF keys the per-length issues by the number itself (`errors.durationPrices[60]`).
+  const errors = fieldState.error as
+    Partial<Record<SessionDuration, { message?: string }>> | undefined;
+  const shown = SESSION_DURATIONS.filter((minutes) => enabled.includes(minutes));
+  if (shown.length === 0) return null;
+
+  return (
+    <div className="flex flex-col gap-3" role="group" aria-labelledby="session-prices">
+      <p
+        id="session-prices"
+        className="text-[11px] font-bold tracking-[0.3em] text-muted-foreground uppercase"
+      >
+        {t('pricesLabel')}
+      </p>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {shown.map((minutes) => {
+          const id = `session-price-${minutes}`;
+          const error = errors?.[minutes]?.message;
+          const cents = field.value[minutes];
+          return (
+            <div key={minutes} className="flex min-w-0 flex-col gap-2">
+              <Label htmlFor={id}>{tSession('durationOption', { minutes })}</Label>
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base text-muted-foreground"
+                >
+                  $
+                </span>
+                <PriceInput
+                  id={id}
+                  cents={cents}
+                  placeholder={tSession('priceInputPlaceholder')}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? `${id}-error` : undefined}
+                  onBlur={field.onBlur}
+                  onCents={(next) => field.onChange({ ...field.value, [minutes]: next })}
+                />
+              </div>
+              {error ? (
+                <p
+                  id={`${id}-error`}
+                  data-slot="form-message"
+                  role="alert"
+                  className="text-sm text-error"
+                >
+                  {tValidation(error)}
+                </p>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-tiny text-muted-foreground">{t('pricesHint')}</p>
+    </div>
+  );
+}
+
+/** "About your sessions" — the text a member reads on the first booking step. */
+function DescriptionField({ control }: { control: Control<SessionStepInput> }) {
+  const t = useTranslations('dashboard.sessions.about');
+
+  return (
+    <FormField
+      control={control}
+      name="description"
+      render={({ field }) => (
+        <FormItem>
+          <FormControl>
+            <Textarea
+              className="min-h-[200px] lg:min-h-[160px]"
+              maxLength={MAX_SESSION_DESCRIPTION_LENGTH}
+              placeholder={t('placeholder')}
+              aria-label={t('title')}
+              {...field}
+            />
+          </FormControl>
+          <p className="text-right text-tiny text-muted-foreground">
+            {t('characters', { count: field.value.length, max: MAX_SESSION_DESCRIPTION_LENGTH })}
+          </p>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+/** Free / Paid radio cards with the price nested inside the Paid one, as the frame draws it. Only
+ * with paid sessions on — see `FreeForNowNote`. */
 function PriceSection({ control }: { control: Control<SessionStepInput> }) {
   const t = useTranslations('dashboard.sessions.price');
   const tSession = useTranslations('mindsetterOnboarding.session');
@@ -222,79 +350,69 @@ function PriceSection({ control }: { control: Control<SessionStepInput> }) {
               </span>
             </button>
 
-            {!PAID_SESSIONS_ENABLED ? (
-              <PaidNotAvailableCard />
-            ) : (
-              <div className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-transparent p-4 lg:grid-cols-[auto_1fr] lg:p-5">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={field.value === 'paid'}
-                  onClick={() => field.onChange('paid')}
-                  className="flex w-fit cursor-pointer items-center"
+            <div className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-transparent p-4 lg:grid-cols-[auto_1fr] lg:p-5">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={field.value === 'paid'}
+                onClick={() => field.onChange('paid')}
+                className="flex w-fit cursor-pointer items-center"
+              >
+                {field.value === 'paid' ? <ShineOptionCheckedIcon /> : <ShineOptionUncheckedIcon />}
+              </button>
+
+              <span className="text-base font-bold text-primary lg:col-span-2 lg:row-start-2">
+                {tSession('paid.label')}
+              </span>
+
+              <div className="flex items-center gap-2 lg:col-start-2 lg:row-start-1 lg:justify-self-end">
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 font-display text-[32px] leading-none text-foreground"
                 >
-                  {field.value === 'paid' ? (
-                    <ShineOptionCheckedIcon />
-                  ) : (
-                    <ShineOptionUncheckedIcon />
-                  )}
-                </button>
-
-                <span className="text-base font-bold text-primary lg:col-span-2 lg:row-start-2">
-                  {tSession('paid.label')}
+                  $
                 </span>
-
-                <div className="flex items-center gap-2 lg:col-start-2 lg:row-start-1 lg:justify-self-end">
-                  <span
-                    aria-hidden="true"
-                    className="shrink-0 font-display text-[32px] leading-none text-foreground"
-                  >
-                    $
-                  </span>
-                  <FormField
-                    control={control}
-                    name="priceCents"
-                    render={({ field: priceField }) => (
-                      <FormItem className="min-w-0">
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min={1}
-                            step="1"
-                            inputMode="decimal"
-                            placeholder={tSession('priceInputPlaceholder')}
-                            className="h-12 w-full min-w-0 rounded-xl lg:w-[130px]"
-                            value={priceField.value == null ? '' : priceField.value / 100}
-                            onChange={(event) => {
-                              const raw = event.target.value;
-                              if (raw === '') {
-                                priceField.onChange(null);
-                                return;
-                              }
-                              const dollars = Number(raw);
-                              priceField.onChange(
-                                Number.isNaN(dollars) ? null : Math.round(dollars * 100),
-                              );
-                            }}
-                          />
-                        </FormControl>
-                        {/* Inside the field's own item so "Enter a price greater than $0." lands
-                          under the price input rather than under the radio group. */}
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
+                <FormField
+                  control={control}
+                  name="priceCents"
+                  render={({ field: priceField }) => (
+                    <FormItem className="min-w-0">
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min={1}
+                          step="1"
+                          inputMode="decimal"
+                          placeholder={tSession('priceInputPlaceholder')}
+                          className="h-12 w-full min-w-0 rounded-xl lg:w-[130px]"
+                          value={priceField.value == null ? '' : priceField.value / 100}
+                          onChange={(event) => {
+                            const raw = event.target.value;
+                            if (raw === '') {
+                              priceField.onChange(null);
+                              return;
+                            }
+                            const dollars = Number(raw);
+                            priceField.onChange(
+                              Number.isNaN(dollars) ? null : Math.round(dollars * 100),
+                            );
+                          }}
+                        />
+                      </FormControl>
+                      {/* Inside the field's own item so "Enter a price greater than $0." lands
+                        under the price input rather than under the radio group. */}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
-            )}
+            </div>
           </div>
 
           <FormMessage />
-          {PAID_SESSIONS_ENABLED ? (
-            <FieldHint centerIcon className="text-muted-foreground">
-              {t('changeAnytime')}
-            </FieldHint>
-          ) : null}
+          <FieldHint centerIcon className="text-muted-foreground">
+            {t('changeAnytime')}
+          </FieldHint>
         </FormItem>
       )}
     />
@@ -656,9 +774,16 @@ export function SessionsSetupForm({ topicOptions, initialSettings }: SessionsSet
     acceptsBookings: initialSettings?.acceptsBookings ?? true,
     sessionType: PAID_SESSIONS_ENABLED ? (initialSettings?.sessionType ?? 'free') : 'free',
     priceCents: initialSettings?.priceCents ?? null,
+    description: initialSettings?.description ?? '',
     durations: (initialSettings?.durations?.length
       ? initialSettings.durations
       : [30]) as SessionStepInput['durations'],
+    durationPrices: {
+      30: initialSettings?.durationPrices[30] ?? null,
+      45: initialSettings?.durationPrices[45] ?? null,
+      60: initialSettings?.durationPrices[60] ?? null,
+      90: initialSettings?.durationPrices[90] ?? null,
+    },
     topics: initialSettings?.topics ?? [],
     timezone: initialSettings?.timezone ?? '',
     weeklyAvailability: initialSettings?.weeklyAvailability ?? emptyWeeklyAvailability(),
@@ -752,8 +877,12 @@ export function SessionsSetupForm({ topicOptions, initialSettings }: SessionsSet
 
         {acceptsBookings ? (
           <>
+            <SettingsCard title={t('about.title')} description={t('about.description')}>
+              <DescriptionField control={form.control} />
+            </SettingsCard>
+
             <SettingsCard title={t('price.title')} description={t('price.description')}>
-              <PriceSection control={form.control} />
+              {PAID_SESSIONS_ENABLED ? <PriceSection control={form.control} /> : <FreeForNowNote />}
 
               {savedAsPaid && !PAID_SESSIONS_ENABLED ? (
                 <p
@@ -785,6 +914,7 @@ export function SessionsSetupForm({ topicOptions, initialSettings }: SessionsSet
               ) : null}
 
               <DurationsField control={form.control} />
+              {PAID_SESSIONS_ENABLED ? null : <DurationPricesField control={form.control} />}
             </SettingsCard>
 
             <SettingsCard title={t('topics.title')} description={t('topics.description')}>

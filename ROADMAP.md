@@ -1232,6 +1232,15 @@ Manual test steps are in `docs/sessions-step1.md`.
   booking got a working Meet link 2026-12-10
 - [x] Paid option closed in Sessions Setup until payments exist (10.12.2026) — `PAID_SESSIONS_ENABLED`
   in `lib/config/payments.ts`; payout and refund copy hidden, server refuses a paid setup
+- [~] Booking overview (client call 10.12.2026, plan: `docs/call-2026-12-10-plan.md`, built
+  2026-12-15): first booking step with the Mindsetter's description, topics and prices; description and
+  per-duration display prices in Sessions Setup; mandatory Session Agreement checkbox with a public
+  `/session-agreement` page. Migration 20261215100000 on TEST and DEV (2026-12-20); owner's manual test passed
+  2026-12-20 (`docs/manual-test-2026-12-18.md`), waiting for the client's texts
+- [~] Moderation letters (client call 10.12.2026, items 5–9, built 2026-12-15): editable ready letters
+  for Reject, Block account and ambassador applications; "Send for review again" for a rejected person;
+  team email for a new Mindsetter; eight report reasons. Migrations 20261215120000 and 20261215130000
+  on TEST and DEV (2026-12-20); owner's manual test passed 2026-12-20, waiting for the client's texts
 - [ ] Google Meet on PROD — Google Cloud project + platform account (client's) + 3 env vars
 
 **Out of scope:** payments (Stripe), events.
@@ -1256,4 +1265,5 @@ owner's manual test (A–E) on 2026-12-09.
 
 **Deployment:** on dev since 2026-12-09 (merged into main 426a5fd; 4 migrations 20261209* applied to the DEV Supabase project); prod pending — nothing applied there yet.
 
-**Postponed (not part of this stage):** role-link thumbnails (og:image) from the 19.11 call.
+**Follow-up from the 19.11 call:** role-link thumbnails — built 2026-12-15, owner's manual test passed
+2026-12-20 (`docs/role-links-manual-test.md`); merged into main 2026-12-20, prod pending.

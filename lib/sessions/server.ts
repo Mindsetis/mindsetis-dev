@@ -9,11 +9,13 @@ import { createClient as createServiceClient } from '@/lib/supabase/service';
 import type { SessionNoticeKind } from '@/lib/validation/email';
 import {
   SESSION_DURATIONS,
+  type SessionDuration,
   timeRangeSchema,
   WEEKDAYS,
   type WeeklyAvailability,
 } from '@/lib/validation/mindsetter';
 
+import { type DurationPrices, pickDurationPrices } from './prices';
 import { ACTIVE_SESSION_STATUSES, safeMeetingHref, SESSION_RULES } from './rules';
 import { type BusyRange, canonicalTimeZone, isValidTimeZone } from './slots';
 
@@ -90,7 +92,9 @@ export type BookableMindsetter = {
   name: string;
   avatarUrl: string | null;
   timeZone: string;
-  durations: number[];
+  description: string | null;
+  durations: SessionDuration[];
+  prices: DurationPrices;
   topics: string[];
   weekly: WeeklyAvailability;
 };
@@ -112,13 +116,16 @@ export async function loadBookableMindsetter(username: string): Promise<Bookable
   if (!profile) return null;
   const { data: settings } = await supabase
     .from('session_settings')
-    .select('accepts_bookings, session_type, durations, topics, timezone, weekly_availability')
+    .select(
+      'accepts_bookings, session_type, description, durations, duration_prices, topics, timezone, weekly_availability',
+    )
     .eq('mindsetter_id', profile.id)
     .maybeSingle();
   if (!settings || !settings.accepts_bookings || settings.session_type !== 'free') return null;
 
-  const durations = ((settings.durations ?? []) as number[]).filter((d: number) =>
-    (SESSION_DURATIONS as readonly number[]).includes(d),
+  // In the platform's own order, shortest first.
+  const durations = SESSION_DURATIONS.filter((minutes) =>
+    ((settings.durations ?? []) as number[]).includes(minutes),
   );
   const weekly = normalizeWeekly(settings.weekly_availability);
   const hasHours = WEEKDAYS.some((day) => weekly[day].length > 0);
@@ -131,7 +138,9 @@ export async function loadBookableMindsetter(username: string): Promise<Bookable
       [profile.full_name, profile.last_name].filter(Boolean).join(' ').trim() || profile.username,
     avatarUrl: profile.avatar_url,
     timeZone: isValidTimeZone(settings.timezone) ? canonicalTimeZone(settings.timezone) : 'UTC',
-    durations: [...durations].sort((a, b) => a - b),
+    description: settings.description?.trim() || null,
+    durations,
+    prices: pickDurationPrices(settings.duration_prices, durations),
     topics: ((settings.topics ?? []) as string[]).filter(
       (topic: string) => topic.trim().length > 0,
     ),

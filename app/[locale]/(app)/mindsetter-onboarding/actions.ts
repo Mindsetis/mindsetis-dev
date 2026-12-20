@@ -20,13 +20,14 @@ import { ActionError } from '@/lib/api/errors';
 import { requireUser } from '@/lib/auth/guards';
 import { isMindsetterAutoPublishEnabled } from '@/lib/config/mindsetter-publication';
 import { fetchLinkPreview, type LinkPreview } from '@/lib/link-preview';
-import { notifyTeamProfileWaiting } from '@/lib/moderation/server';
+import { notifyTeamNewMindsetter, notifyTeamProfileWaiting } from '@/lib/moderation/server';
 import { firstMissingMindsetterStep } from '@/lib/profile/completeness';
 import {
   profileSubjectFields,
   resolveProfileSubject,
   writeMindsetterColumns,
 } from '@/lib/profile/edit-subject';
+import { refreshRoleLinkPreviews } from '@/lib/profile/role-link-previews';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createServiceClient } from '@/lib/supabase/service';
 import { vmsg } from '@/lib/validation/messages';
@@ -127,10 +128,9 @@ async function advanceOnboardingStep(
 export const saveRoles = createAction(rolesStepSchema.and(profileSubjectFields), async (input) => {
   const subject = await resolveProfileSubject(input.targetUserId);
   const supabase = await createClient();
+  const roles = await refreshRoleLinkPreviews(input.roles, subject.userId);
 
-  const { error: rolesError } = await writeMindsetterColumns(supabase, subject, {
-    roles: input.roles,
-  });
+  const { error: rolesError } = await writeMindsetterColumns(supabase, subject, { roles });
 
   if (rolesError) {
     console.error('[mindsetter-onboarding] roles upsert failed:', rolesError);
@@ -141,7 +141,7 @@ export const saveRoles = createAction(rolesStepSchema.and(profileSubjectFields),
   if (!subject.byAdmin)
     await advanceOnboardingStep(supabase, subject.userId, ROLES_STEP_ONBOARDING_STEP);
 
-  return { roles: input.roles };
+  return { roles };
 });
 
 export type FetchRoleLinkPreviewResult = {
@@ -389,6 +389,8 @@ async function promoteIfCoreWizardDone(
       console.error('[mindsetter-onboarding] finalize: auto-publish failed:', publishError);
     }
   }
+  // Tell the team there is a new Mindsetter (client call 10.12.2026; no separate approval).
+  await notifyTeamNewMindsetter(userId);
   // A new Mindsetter page waits for the team's catalog review (a no-op once approved).
   await notifyTeamProfileWaiting(userId);
 

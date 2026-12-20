@@ -7,6 +7,7 @@ import { pageTitle } from '@/i18n/page-metadata';
 import { PAID_SESSIONS_ENABLED } from '@/lib/config/payments';
 import { isAutoMeetEnabled } from '@/lib/google/meet';
 import { requireMindsetterCabinet } from '@/lib/profile/cabinet';
+import { pickDurationPrices } from '@/lib/sessions/prices';
 import { loadMeetingLink } from '@/lib/sessions/queries';
 import { createClient } from '@/lib/supabase/server';
 import { type Expertise, WEEKDAYS, type WeeklyAvailability } from '@/lib/validation/mindsetter';
@@ -69,7 +70,7 @@ export default async function DashboardSessionsPage({ params }: SessionsPageProp
     supabase
       .from('session_settings')
       .select(
-        'accepts_bookings, session_type, price_cents, durations, topics, timezone, weekly_availability, fee_consent_accepted',
+        'accepts_bookings, session_type, price_cents, description, durations, duration_prices, topics, timezone, weekly_availability, fee_consent_accepted',
       )
       .eq('mindsetter_id', cabinet.userId)
       .maybeSingle(),
@@ -85,7 +86,9 @@ export default async function DashboardSessionsPage({ params }: SessionsPageProp
         acceptsBookings: settings.accepts_bookings,
         sessionType: (settings.session_type ?? 'free') as 'free' | 'paid',
         priceCents: settings.price_cents,
+        description: settings.description ?? '',
         durations: settings.durations ?? [30],
+        durationPrices: pickDurationPrices(settings.duration_prices, settings.durations ?? []),
         topics: settings.topics ?? [],
         timezone: settings.timezone ?? '',
         weeklyAvailability: parseWeeklyAvailability(settings.weekly_availability),

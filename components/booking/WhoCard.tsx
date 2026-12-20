@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 import type { BookingMindsetter } from './types';
 
-/** The "who am I booking" box at the top of step 1 (Figma "Who" — name, then a muted line). */
+/** The "who am I booking" box at the top of the first two steps (Figma "Who" — name, then a muted line). */
 export function WhoCard({
   mindsetter,
 }: {

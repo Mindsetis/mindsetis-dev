@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { SESSION_REPORT_REASONS } from '@/lib/sessions/rules';
 import { adminPagingSchema } from '@/lib/validation/admin';
 
 /**
@@ -17,9 +18,6 @@ export const SESSION_STATUSES = [
   'expired',
 ] as const;
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
-
-export const REPORT_REASONS = ['did_not_take_place', 'no_show', 'technical', 'other'] as const;
-export type ReportReason = (typeof REPORT_REASONS)[number];
 
 export const REPORT_STATUSES = ['open', 'resolved'] as const;
 export const REPORT_OUTCOMES = ['took_place', 'did_not_take_place'] as const;
@@ -48,7 +46,7 @@ export type AdminSessionsFilter = z.infer<typeof adminSessionsFilterSchema>;
 export const adminReportsFilterSchema = adminPagingSchema.extend({
   q: searchText,
   status: z.enum(REPORT_STATUSES).optional().catch(undefined),
-  reason: z.enum(REPORT_REASONS).optional().catch(undefined),
+  reason: z.enum(SESSION_REPORT_REASONS).optional().catch(undefined),
 });
 export type AdminReportsFilter = z.infer<typeof adminReportsFilterSchema>;
 

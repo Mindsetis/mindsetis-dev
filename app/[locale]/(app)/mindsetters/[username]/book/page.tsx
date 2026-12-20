@@ -84,7 +84,9 @@ export default async function BookPage({ params }: BookPageProps) {
         name: mindsetter.name,
         avatarUrl: mindsetter.avatarUrl,
         timeZone: mindsetter.timeZone,
+        description: mindsetter.description,
         durations: mindsetter.durations,
+        prices: mindsetter.prices,
         topics: mindsetter.topics,
         weekly: mindsetter.weekly,
       }}

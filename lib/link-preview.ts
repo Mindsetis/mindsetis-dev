@@ -16,8 +16,10 @@
  * `undici` dispatcher) so a second, independent DNS resolution inside `fetch` can't be answered
  * differently ("DNS rebinding" TOCTOU).
  *
- * Deliberately regex/string based (no HTML parser dependency, per this stage's build decision) —
- * we only need a handful of `<meta>`/`<link>`/`<title>` tags out of the `<head>`, not a full DOM.
+ * Deliberately string based (no HTML parser dependency, per this stage's build decision) — we only
+ * need a handful of `<meta>`/`<link>`/`<title>` tags, not a full DOM. They are usually in the
+ * `<head>`, but not always: Next.js streams a page's metadata into the `<body>` (our own site does),
+ * and so do YouTube channel pages, so the whole page is searched; a tag in the head comes first.
  */
 import 'server-only';
 
@@ -25,6 +27,9 @@ import { lookup } from 'node:dns/promises';
 import net from 'node:net';
 
 import { Agent } from 'undici';
+
+import { isLatinOnly } from '@/lib/validation/common';
+import { parseVideoUrl, youtubeThumbnailUrl } from '@/lib/video-embed';
 
 export type LinkPreviewMediaType = 'video' | 'article' | 'link';
 
@@ -38,9 +43,17 @@ export interface LinkPreview {
 
 const FETCH_TIMEOUT_MS = 5_000;
 const MAX_REDIRECT_HOPS = 3;
-/** ~750KB — comfortably covers any real page's `<head>` while staying well under the 512KB–1MB
- * ceiling asked for; reading stops the moment `</head>` is seen anyway (see `readBodyCapped`). */
-const MAX_BODY_BYTES = 750 * 1024;
+/** How much of a page we are ready to read. YouTube is what sets it: its tags start around 880 KB
+ * (a video) or 930 KB (a channel), past the previous 750 KB cap, so no YouTube page ever got a
+ * preview. Most pages stop far earlier, see `readBodyCapped`. */
+const MAX_BODY_BYTES = 1536 * 1024;
+/** How much of the previous chunk is searched again together with the next one. */
+const TAG_OVERLAP_CHARS = 16;
+/** Once the wanted tags are found past `</head>`, read this much more: the rest of the block
+ * (site name, icons) follows right after them. */
+const BODY_TAGS_TAIL_BYTES = 16 * 1024;
+/** A tag longer than this is not one of ours (a page can carry an inline image in a `<link>`). */
+const MAX_TAG_LENGTH = 4 * 1024;
 const MAX_TITLE_LENGTH = 200;
 const MAX_SITE_NAME_LENGTH = 200;
 
@@ -264,8 +277,9 @@ async function resolveSafeAddress(url: URL): Promise<PinnedAddress | null> {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Reads the response body up to `maxBytes`, stopping early once `</head>` has been seen — we
- * only ever need the `<head>` region, never the full page. Returns `null` when nothing was read.
+ * Reads the response body up to `maxBytes`, stopping as soon as everything we look for is in: the
+ * `<head>` is closed and both `og:image` and `og:title` have been seen, wherever they were. A page
+ * without them is read up to the cap. Returns `null` when nothing was read.
  *
  * `signal` is the SAME `AbortController.signal` the enclosing `fetch()` was made with (see
  * `fetchHtml`) — since `response.body` is a stream tied to that same request, aborting the
@@ -274,7 +288,8 @@ async function resolveSafeAddress(url: URL): Promise<PinnedAddress | null> {
  * headers, writes a few bytes, then never calls `res.end()` — the pending `read()` rejects the
  * moment the shared controller aborts). The explicit `signal.aborted` check below is defense in
  * depth on top of that, in case some future runtime/proxy in the chain doesn't propagate the
- * abort onto an already-open stream the way undici's fetch does.
+ * abort onto an already-open stream the way undici's fetch does. Whatever arrived before the abort
+ * is still returned: a slow page's `<title>` is better than nothing.
  */
 async function readBodyCapped(
   response: Response,
@@ -282,24 +297,39 @@ async function readBodyCapped(
   signal: AbortSignal,
 ): Promise<string | null> {
   const body = response.body;
-  if (!body) {
-    const text = await response.text();
-    return text.length > 0 ? text.slice(0, maxBytes) : null;
-  }
+  if (!body) return null;
 
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let received = 0;
+  let stopAt = maxBytes;
   let html = '';
+  // Only the newest chunk is searched each time (plus an overlap, for a tag split between two
+  // chunks), so a long page costs one pass rather than one pass per chunk.
+  let tail = '';
+  let headClosed = false;
+  let hasImage = false;
+  let hasTitle = false;
   try {
-    while (received < maxBytes) {
+    while (received < stopAt) {
       if (signal.aborted) break;
       const { done, value } = await reader.read();
       if (done) break;
       received += value.byteLength;
-      html += decoder.decode(value, { stream: true });
-      if (/<\/head>/i.test(html)) break;
+      const chunk = decoder.decode(value, { stream: true });
+      html += chunk;
+      if (stopAt < maxBytes) continue; // everything found — just finishing the block.
+
+      tail = tail.slice(-TAG_OVERLAP_CHARS) + chunk;
+      headClosed ||= /<\/head>/i.test(tail);
+      hasImage ||= tail.includes('og:image');
+      hasTitle ||= tail.includes('og:title');
+      if (headClosed && hasImage && hasTitle) {
+        stopAt = Math.min(maxBytes, received + BODY_TAGS_TAIL_BYTES);
+      }
     }
+  } catch {
+    // Aborted or dropped mid-body — fall through with what has arrived.
   } finally {
     // Best-effort — stop the underlying connection from streaming the rest of a large page we
     // no longer want; failures here are irrelevant to the caller.
@@ -362,23 +392,30 @@ function createPinnedDispatcher(pinned: PinnedAddress): Agent {
  * controller after headers already arrived rejects the pending `reader.read()` almost
  * immediately with an `AbortError`.
  */
-async function fetchHtml(startUrl: URL): Promise<{ html: string; finalUrl: URL } | null> {
+async function fetchHtml(
+  startUrl: URL,
+  callerSignal?: AbortSignal,
+): Promise<{ html: string; finalUrl: URL } | null> {
   let currentUrl = startUrl;
 
   for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop++) {
     const pinned = await resolveSafeAddress(currentUrl);
-    if (!pinned) return null;
+    if (!pinned || callerSignal?.aborted) return null;
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    const signal = callerSignal
+      ? AbortSignal.any([controller.signal, callerSignal])
+      : controller.signal;
     const dispatcher = createPinnedDispatcher(pinned);
 
     // Built as a separate, explicitly-typed variable (rather than an inline object literal) so
     // TS's excess-property check doesn't reject the undici-only `dispatcher` field against the
     // DOM `RequestInit` type `fetch`'s overloads expect.
     const requestInit: DispatcherRequestInit = {
-      signal: controller.signal,
+      signal,
       redirect: 'manual',
+      cache: 'no-store', // a refresh that returned a cached page would refresh nothing.
       headers: { 'User-Agent': USER_AGENT, Accept: 'text/html' },
       dispatcher,
     };
@@ -402,7 +439,7 @@ async function fetchHtml(startUrl: URL): Promise<{ html: string; finalUrl: URL }
       const contentType = response.headers.get('content-type') ?? '';
       if (contentType && !contentType.toLowerCase().includes('text/html')) return null;
 
-      const html = await readBodyCapped(response, MAX_BODY_BYTES, controller.signal);
+      const html = await readBodyCapped(response, MAX_BODY_BYTES, signal);
       if (!html) return null;
       // Missing content-type header: only proceed if the body actually looks like HTML.
       if (!contentType && !/<html[\s>]|<head[\s>]/i.test(html)) return null;
@@ -425,62 +462,98 @@ async function fetchHtml(startUrl: URL): Promise<{ html: string; finalUrl: URL }
 }
 
 // ---------------------------------------------------------------------------------------------
-// Parsing (targeted regex — no HTML parser dependency)
+// Parsing (targeted tag scan — no HTML parser dependency)
 // ---------------------------------------------------------------------------------------------
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+type TagAttributes = Record<string, string>;
+
+/**
+ * Attributes of every `<name …>` tag in `html`, in document order, names lowercased, values still
+ * entity-encoded.
+ *
+ * Linear on purpose: the text comes from a page the caller chose, and one big
+ * `/<meta\b[^>]*…[^>]*>/` pattern backtracks quadratically on a page made of unclosed tags.
+ * Here each tag is cut out by position first, and only that short piece is matched (the lookbehind
+ * keeps that match linear too: a name is tried once, not again from each of its letters).
+ */
+function readTags(html: string, name: 'meta' | 'link'): TagAttributes[] {
+  const tags: TagAttributes[] = [];
+  const opening = new RegExp(`<${name}\\s`, 'gi');
+  while (opening.exec(html)) {
+    const start = opening.lastIndex;
+    const end = html.indexOf('>', start);
+    if (end === -1) break;
+    opening.lastIndex = end + 1;
+    if (end - start > MAX_TAG_LENGTH) continue;
+
+    const attributes: TagAttributes = {};
+    const pattern = /(?<![a-z0-9:-])([a-z][a-z0-9:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
+    for (const match of html.slice(start, end).matchAll(pattern)) {
+      attributes[match[1]!.toLowerCase()] ??= match[2] ?? match[3] ?? match[4] ?? '';
+    }
+    tags.push(attributes);
+  }
+  return tags;
 }
 
-/** Finds a `<meta property="key" content="...">` (or `name="key"`) tag and returns its
- * `content` value, regardless of which order the attributes appear in. */
-function extractMeta(head: string, key: string): string | undefined {
-  const tagPattern = new RegExp(
-    `<meta\\b[^>]*(?:property|name)\\s*=\\s*["']${escapeRegExp(key)}["'][^>]*>`,
-    'i',
-  );
-  const tagMatch = head.match(tagPattern);
-  if (!tagMatch) return undefined;
-  const contentMatch = tagMatch[0].match(/content\s*=\s*["']([^"']*)["']/i);
-  return contentMatch?.[1];
+/** The `content` of the first non-empty `<meta property="key">` (or `name="key"`). */
+function metaContent(tags: TagAttributes[], key: string): string | undefined {
+  return tags.find((tag) => (tag.property ?? tag.name)?.toLowerCase() === key && tag.content)
+    ?.content;
 }
 
 function extractTitleTag(head: string): string | undefined {
-  const match = head.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  return match?.[1];
+  const opening = /<title[\s>]/i.exec(head);
+  if (!opening) return undefined;
+  const start = head.indexOf('>', opening.index);
+  if (start === -1) return undefined;
+  const length = head.slice(start + 1).search(/<\/title>/i);
+  return length === -1 ? undefined : head.slice(start + 1, start + 1 + length);
 }
 
-/** Best-effort favicon lookup: the first `<link rel="icon"|"shortcut icon" href="...">`. */
-function extractFavicon(head: string): string | undefined {
-  const linkPattern = /<link\b[^>]*rel\s*=\s*["']([^"']*)["'][^>]*>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = linkPattern.exec(head))) {
-    const relTokens = match[1]!.toLowerCase().split(/\s+/);
-    if (relTokens.includes('icon')) {
-      const hrefMatch = match[0].match(/href\s*=\s*["']([^"']*)["']/i);
-      if (hrefMatch?.[1]) return hrefMatch[1];
-    }
+/**
+ * The page's best icon. It is shown at 48px on the card that stands in for a missing picture, so
+ * the 180px `apple-touch-icon` wins, then the largest declared `icon` (`sizes="any"` is a vector).
+ */
+function findIcon(links: TagAttributes[]): string | undefined {
+  let best: { href: string; size: number } | undefined;
+  for (const { rel = '', href, sizes = '' } of links) {
+    if (!href) continue;
+    const relTokens = rel.toLowerCase().split(/\s+/);
+    if (relTokens.some((token) => token.startsWith('apple-touch-icon'))) return href;
+    if (!relTokens.includes('icon')) continue;
+    const size = sizes.toLowerCase() === 'any' ? Infinity : parseInt(sizes, 10) || 0;
+    if (!best || size > best.size) best = { href, size };
   }
-  return undefined;
+  return best?.href;
 }
 
-const HTML_ENTITIES: Record<string, string> = {
-  '&amp;': '&',
-  '&lt;': '<',
-  '&gt;': '>',
-  '&quot;': '"',
-  '&#39;': "'",
-  '&apos;': "'",
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
 };
 
-const HTML_ENTITY_PATTERN = /&amp;|&lt;|&gt;|&quot;|&#39;|&apos;/g;
+/** One pass over named and numeric (`&#039;`, `&#x2022;`) entities; unknown ones stay as they are. */
+function decodeEntitiesOnce(text: string): string {
+  return text.replace(
+    /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]{2,4}));/gi,
+    (entity, dec, hex, named) => {
+      if (named) return NAMED_ENTITIES[named.toLowerCase()] ?? entity;
+      const code = dec ? parseInt(dec, 10) : parseInt(hex, 16);
+      return code > 0x1f && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+    },
+  );
+}
 
-/** Decodes the handful of named HTML entities this scraper cares about, in TWO passes — some
- * providers (e.g. Vimeo) double-encode (`&amp;amp;`), which a single pass leaves as a literal
- * `&amp;` in the output. A second pass is a no-op (idempotent) on already-fully-decoded text. */
+/** TWO passes — some providers (e.g. Vimeo) double-encode (`&amp;amp;`), which a single
+ * pass leaves as a literal `&amp;` in the output. A second pass is a no-op on already-fully-decoded
+ * text. */
 function decodeHtmlEntities(text: string): string {
-  const once = text.replace(HTML_ENTITY_PATTERN, (entity) => HTML_ENTITIES[entity]!);
-  return once.replace(HTML_ENTITY_PATTERN, (entity) => HTML_ENTITIES[entity]!);
+  return decodeEntitiesOnce(decodeEntitiesOnce(text));
 }
 
 function clamp(text: string, maxLength: number): string {
@@ -503,9 +576,12 @@ function absolutize(value: string, base: URL): string | undefined {
  * caller that never re-validates them; without this, a scraped page's `og:image`/favicon meta
  * could point at `javascript:`, `data:`, `file:`, `vbscript:`, etc. `ogTitle`/`siteName` aren't
  * URLs at all, so they're untouched by this restriction.
+ *
+ * Entities are decoded BEFORE the scheme check, never after it. In HTML a picture's address is
+ * written `…?e=1&amp;v=beta`; stored as is, LinkedIn/Instagram images didn't load.
  */
 function absolutizeHttpUrl(value: string, base: URL): string | undefined {
-  const resolved = absolutize(value, base);
+  const resolved = absolutize(decodeHtmlEntities(value).trim(), base);
   if (!resolved) return undefined;
   try {
     const { protocol } = new URL(resolved);
@@ -525,30 +601,76 @@ function deriveMediaType(ogType: string | undefined, hostname: string): LinkPrev
   return 'link';
 }
 
-function parseHead(html: string, finalUrl: URL): LinkPreview | null {
-  const headMatch = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
-  const head = headMatch ? headMatch[1]! : html;
+function parsePage(html: string, finalUrl: URL): LinkPreview | null {
+  const headEnd = html.search(/<\/head>/i);
+  const head = headEnd === -1 ? html : html.slice(0, headEnd);
+  // In document order, so a tag in the head wins over the same one further down.
+  const metas = readTags(html, 'meta');
 
   const rawTitle =
-    extractMeta(head, 'og:title') ?? extractMeta(head, 'twitter:title') ?? extractTitleTag(head);
-  const rawImage = extractMeta(head, 'og:image') ?? extractMeta(head, 'twitter:image');
-  const rawSiteName = extractMeta(head, 'og:site_name');
-  const rawType = extractMeta(head, 'og:type');
-  const rawFavicon = extractFavicon(head);
+    metaContent(metas, 'og:title') ?? metaContent(metas, 'twitter:title') ?? extractTitleTag(head);
+  const rawImage = metaContent(metas, 'og:image') ?? metaContent(metas, 'twitter:image');
+  const rawSiteName = metaContent(metas, 'og:site_name');
+  const rawType = metaContent(metas, 'og:type');
+  const rawFavicon = findIcon(readTags(html, 'link'));
 
-  const ogTitle = rawTitle
-    ? clamp(decodeHtmlEntities(rawTitle.trim()), MAX_TITLE_LENGTH)
-    : undefined;
+  const ogTitle = rawTitle ? toTitle(rawTitle) : undefined;
   const ogImage = rawImage ? absolutizeHttpUrl(rawImage, finalUrl) : undefined;
   const siteName = rawSiteName
-    ? clamp(decodeHtmlEntities(rawSiteName.trim()), MAX_SITE_NAME_LENGTH)
+    ? clamp(decodeHtmlEntities(rawSiteName).trim(), MAX_SITE_NAME_LENGTH)
     : undefined;
   const favicon = rawFavicon ? absolutizeHttpUrl(rawFavicon, finalUrl) : undefined;
   const mediaType = deriveMediaType(rawType, finalUrl.hostname);
 
-  if (!ogTitle && !ogImage && !siteName) return null; // nothing worth showing a caller.
+  if (!ogTitle && !ogImage && !siteName && !favicon) return null; // nothing worth showing a caller.
 
   return { ogTitle, ogImage, mediaType, siteName, favicon };
+}
+
+/**
+ * A scraped title, ready to become the link's label — or `undefined` when it can't be one. The
+ * label is Latin-only (`roleLinkSchema.ogTitle`), and a Ukrainian page's title used to land in the
+ * form all the same: the whole Roles step then refused to save, with no message anywhere, because
+ * this field has no visible input of its own. Such a link is labelled with its domain instead.
+ */
+function toTitle(raw: string): string | undefined {
+  const title = clamp(decodeHtmlEntities(raw).replace(/\s+/g, ' ').trim(), MAX_TITLE_LENGTH);
+  // U+FFFD: the page isn't UTF-8 (an old windows-1251 site), so its title decoded to garbage.
+  return title && isLatinOnly(title) && !title.includes('\uFFFD') ? title : undefined;
+}
+
+// ---------------------------------------------------------------------------------------------
+// YouTube
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Preview for a link to one YouTube video, or `null` for anything else. The cover follows from the
+ * video's id and the title comes from YouTube's public oEmbed endpoint: a few hundred bytes instead
+ * of the ~900 KB page, and it doesn't depend on which page YouTube decides to serve a server. A
+ * failed title request still leaves the cover.
+ */
+async function fetchYoutubePreview(url: string): Promise<LinkPreview | null> {
+  const video = parseVideoUrl(url);
+  const ogImage = youtubeThumbnailUrl(url);
+  if (video?.provider !== 'youtube' || !ogImage) return null;
+
+  const preview: LinkPreview = { ogImage, mediaType: 'video', siteName: 'YouTube' };
+  try {
+    // Fixed host, and the id is already checked against YouTube's alphabet — nothing here is an
+    // address the caller controls, so it needs no SSRF guard.
+    const endpoint = new URL('https://www.youtube.com/oembed');
+    endpoint.searchParams.set('url', `https://www.youtube.com/watch?v=${video.id}`);
+    endpoint.searchParams.set('format', 'json');
+    const response = await fetch(endpoint, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (!response.ok) return preview;
+    const data = (await response.json()) as { title?: unknown } | null;
+    return typeof data?.title === 'string' ? { ...preview, ogTitle: toTitle(data.title) } : preview;
+  } catch {
+    return preview;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -559,8 +681,12 @@ function parseHead(html: string, finalUrl: URL): LinkPreview | null {
  * Fetches `rawUrl` and returns its Open Graph preview, or `null` on ANY failure (invalid/unsafe
  * URL, timeout, non-2xx, non-HTML, oversized body, or no extractable data) — this function never
  * throws, so a caller can always treat a `null` result as "just don't show a preview card".
+ * `signal` lets a caller with a time limit of its own drop the request.
  */
-export async function fetchLinkPreview(rawUrl: string): Promise<LinkPreview | null> {
+export async function fetchLinkPreview(
+  rawUrl: string,
+  signal?: AbortSignal,
+): Promise<LinkPreview | null> {
   let startUrl: URL;
   try {
     startUrl = new URL(rawUrl);
@@ -569,9 +695,12 @@ export async function fetchLinkPreview(rawUrl: string): Promise<LinkPreview | nu
   }
 
   try {
-    const fetched = await fetchHtml(startUrl);
+    const youtube = await fetchYoutubePreview(startUrl.toString());
+    if (youtube) return youtube;
+
+    const fetched = await fetchHtml(startUrl, signal);
     if (!fetched) return null;
-    return parseHead(fetched.html, fetched.finalUrl);
+    return parsePage(fetched.html, fetched.finalUrl);
   } catch {
     return null;
   }
