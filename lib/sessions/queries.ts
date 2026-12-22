@@ -2,6 +2,7 @@ import 'server-only';
 
 import { cache } from 'react';
 
+import { canonicalTimeZone } from '@/lib/sessions/slots';
 import { createClient } from '@/lib/supabase/server';
 
 import {
@@ -18,6 +19,8 @@ import {
  * from `profiles` (readable by signed-in people).
  */
 
+export type BookingCancelledBy = 'me' | 'other' | 'team';
+
 export type BookingItem = {
   id: string;
   status: FreeSessionStatus;
@@ -31,7 +34,8 @@ export type BookingItem = {
   meetUrl: string | null;
   expiresAt: string | null;
   createdAt: string | null;
-  cancelledByMe: boolean;
+  /** Who cancelled it: the viewer, the person on the other side, or the Mindsetis team. */
+  cancelledBy: BookingCancelledBy;
   cancelReason: string | null;
   bookerTimeZone: string | null;
   /** The person on the other side of this session. */
@@ -230,9 +234,11 @@ export async function loadBookingsOverview(viewerId: string): Promise<BookingsOv
           : null,
       expiresAt: row.expires_at,
       createdAt: row.created_at,
-      cancelledByMe: row.cancelled_by === viewerId,
+      // Neither side: an admin did it, or settled a report as "did not take place".
+      cancelledBy:
+        row.cancelled_by === viewerId ? 'me' : row.cancelled_by === otherId ? 'other' : 'team',
       cancelReason: row.cancel_reason,
-      bookerTimeZone: row.booker_timezone,
+      bookerTimeZone: row.booker_timezone && canonicalTimeZone(row.booker_timezone),
       other: people.get(otherId) ?? { id: otherId, name: '—', username: '', avatarUrl: null },
       asMindsetter,
       // `responded_at` is set by Accept and Decline; a declined one never reaches "cancelled".

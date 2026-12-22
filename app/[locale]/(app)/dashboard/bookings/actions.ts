@@ -1,10 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { getTranslations } from 'next-intl/server';
 
 import { createAction } from '@/lib/api';
 import { ActionError } from '@/lib/api/errors';
-import { getSessionContext, requireUser } from '@/lib/auth/guards';
+import { getSessionContext, requireActiveUser, requireUser } from '@/lib/auth/guards';
 import { cancelQueuedEmails } from '@/lib/email';
 import { notifyTeam } from '@/lib/email/team';
 import { createOpenMeeting, isAutoMeetEnabled } from '@/lib/google/meet';
@@ -22,6 +23,7 @@ import {
 } from '@/lib/sessions/rules';
 import {
   closeSessionMeeting,
+  formatSessionWhen,
   isSessionAccessRestricted,
   loadDefaultMeetingLink,
   normalizeWeekly,
@@ -93,6 +95,16 @@ async function assertActiveAccount(message = 'Your account can’t do this right
   if (!context?.profile || isSessionAccessRestricted(context.profile)) {
     throw new ActionError('forbidden', message);
   }
+}
+
+/**
+ * The caller's reason, for the other person's email. A blocked account may still decline or cancel,
+ * but its text isn't sent out from the Mindsetis address (security review 22.12.2026).
+ */
+async function noteForLetter(reason: string | undefined): Promise<string | undefined> {
+  if (!reason) return undefined;
+  const context = await getSessionContext();
+  return context?.profile && !context.profile.is_blocked ? reason : undefined;
 }
 
 /** Which side of the session the caller is on (or `forbidden`). */
@@ -291,7 +303,7 @@ export const declineSessionRequest = createAction(
     if (error) throw new ActionError('internal_error', 'Could not decline the request.');
     if (!data) throw new ActionError('conflict', 'This request was already answered.');
     await withdrawPendingProposals(sessionId);
-    await notifySession('declined', session, 'booker');
+    await notifySession('declined', session, 'booker', { note: await noteForLetter(reason) });
     await notifySessionInApp(
       'session_declined',
       sessionId,
@@ -369,7 +381,7 @@ export const cancelSession = createAction(
         : []),
     ]);
     const to = otherSide(side);
-    await notifySession('cancelled', session, to);
+    await notifySession('cancelled', session, to, { note: await noteForLetter(reason) });
     await notifySessionInApp(
       'session_cancelled',
       sessionId,
@@ -391,7 +403,7 @@ export const cancelSession = createAction(
 export const saveMeetingLink = createAction(
   meetingLinkSchema,
   async ({ meetingUrl }) => {
-    const user = await requireUser();
+    const user = await requireActiveUser();
     const supabase = await createClient();
     if (!meetingUrl) {
       const { error } = await supabase
@@ -601,7 +613,9 @@ export const proposeNewTime = createAction(
     }
 
     const to = otherSide(side);
-    await notifySession('time_proposed', session, to, {
+    // On a request an unanswered suggestion closes the whole request, so that letter says so.
+    const notice = session.status === 'requested' ? 'request_time_proposed' : 'time_proposed';
+    await notifySession(notice, session, to, {
       newStartsAt: start.toISOString(),
       dedupKey: `session:${sessionId}:time_proposed:${proposal.id}`,
     });
@@ -977,6 +991,8 @@ export const reportSessionProblem = createAction(
       },
       `report_received:${report.id}`,
     );
+    // Team letters are English only, whatever language the reporter uses.
+    const tReasons = await getTranslations({ locale: 'en', namespace: 'notifications.reasons' });
     await notifyTeam({
       kind: 'session_report',
       rows: [
@@ -984,8 +1000,12 @@ export const reportSessionProblem = createAction(
           label: 'Reported by',
           value: `${reporterName} (${side === 'mindsetter' ? 'Mindsetter' : 'booker'})`,
         },
-        { label: 'Reason', value: reason.replace(/_/g, ' ') },
-        { label: 'Session', value: `${session.starts_at} · ${session.duration_min} min` },
+        { label: 'Reason', value: tReasons(reason) },
+        // UTC, like every date in the admin panel this letter opens.
+        {
+          label: 'Session',
+          value: `${formatSessionWhen(new Date(session.starts_at), 'UTC')} · ${session.duration_min} min`,
+        },
         { label: 'Topic', value: session.topic },
       ],
       message: details,

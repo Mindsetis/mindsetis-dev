@@ -1,6 +1,7 @@
 import { setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { BlockedAccountBanner } from '@/components/dashboard/BlockedAccountBanner';
 import { CabinetHeader } from '@/components/dashboard/CabinetHeader';
 import { CabinetSidebar } from '@/components/dashboard/CabinetSidebar';
 import { CatalogReviewBanner } from '@/components/dashboard/CatalogReviewBanner';
@@ -118,18 +119,25 @@ export default async function DashboardLayout({ children, params }: DashboardLay
           are independent (a Member missing a photo sees both stacked, same `gap-8` between every
           child here; a Mindsetter, or a Member with a photo, sees at most one). */}
       <div className="flex min-w-0 flex-1 flex-col gap-8 pt-4 lg:pt-10">
-        <PhotoReminderBanner
-          hasPhoto={Boolean(cabinet.avatarUrl)}
-          photoRequirementWaived={cabinet.photoRequirementWaived}
-        />
+        {/* A blocked account can't act on any of the reminders, so it gets one explanation instead. */}
+        {cabinet.isBlocked ? (
+          <BlockedAccountBanner email={user?.email ?? ''} />
+        ) : (
+          <>
+            <PhotoReminderBanner
+              hasPhoto={Boolean(cabinet.avatarUrl)}
+              photoRequirementWaived={cabinet.photoRequirementWaived}
+            />
 
-        <MemberStatusBanner
-          accountType={cabinet.accountType}
-          wizardStep={cabinet.mindsetterOnboardingStep}
-        />
+            <MemberStatusBanner
+              accountType={cabinet.accountType}
+              wizardStep={cabinet.mindsetterOnboardingStep}
+            />
 
-        {/* The team's catalog review (09.12.2026): waiting (once complete) / not approved; nothing once approved. */}
-        <CatalogReviewBanner />
+            {/* The team's catalog review (09.12.2026): waiting (once complete) / not approved; nothing once approved. */}
+            <CatalogReviewBanner />
+          </>
+        )}
 
         {/* Release-1 C6 — mounted at the SHELL level (not the section-list page alone) so it
             fires no matter which cabinet screen a Member's `Save & Next` happens to land them on
@@ -138,7 +146,11 @@ export default async function DashboardLayout({ children, params }: DashboardLay
         <MemberProfileReadyDialog
           userId={cabinet.userId}
           username={cabinet.username}
-          eligible={cabinet.accountType === 'member' && cabinet.completeness.percent === 100}
+          eligible={
+            cabinet.accountType === 'member' &&
+            !cabinet.isBlocked &&
+            cabinet.completeness.percent === 100
+          }
         />
 
         <CabinetHeader

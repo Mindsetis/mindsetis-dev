@@ -39,7 +39,25 @@ sit in `account_type = 'mindsetter'`, `verification_status = 'unverified'` for a
 that window they must have zero Mindsetter-only rights. See the same note in
 `lib/auth/permissions.ts` at `resolvePermissions`'s `isMindsetter` line.
 
+## Blocked accounts are read-only (22.12.2026)
+
+An account with `profiles.is_blocked` can sign in, read its cabinet, change the password, write to
+support, read notifications, and decline or cancel its existing sessions. It can't change its own
+profile, Mindsetter page, session settings, meeting link or files:
+
+- Server Actions use `requireActiveUser()` (directly or through `resolveProfileSubject()`);
+- the database has RESTRICTIVE policies on `profiles`, `mindsetter_profiles`, `session_settings`,
+  `session_meeting_links` and `storage.objects`, based on `current_account_blocked()` (migration
+  `20261222100000_blocked_accounts_read_only.sql`).
+
+The check is on the CALLER, so staff can still edit a blocked person's profile. New tables that a
+person writes directly need the same restrictive policy.
+
 ## Release-1 F4: photo required for booking/invites (not events)
+
+> **Free sessions don't use this rule (owner, 22.12.2026).** Who may book a free 1:1 session is
+> decided by `getBookingEligibility()` (`lib/sessions/server.ts`): a finished Member profile, not
+> blocked. No photo is needed. The catalog still leaves out profiles without a photo.
 
 Added on top of the strict matrix above (`lib/auth/permissions.ts:14-17,63-70,74-76`,
 migration `supabase/migrations/20260920101855_profiles_photo_requirement_waiver.sql`). A
@@ -122,18 +140,19 @@ the narrow, non-forgeable cron bypass that lets `expire_unverified_access()` alo
 
 ## Server guards (`lib/auth/guards.ts`, `lib/auth/permissions.ts`)
 
-| Function                    | Behavior                                                                                                                                                                                                 |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getCurrentUser()`          | Signed-in `User` or `null` (re-validates via `getUser()`).                                                                                                                                               |
-| `getSessionContext()`       | `{ user, profile }` or `null` — optional auth for rendering.                                                                                                                                             |
-| `getStaffRole(userId?)`     | `'admin' \| 'moderator' \| null` for the caller (or a given uid).                                                                                                                                        |
-| `getEffectivePermissions()` | Full `EffectivePermissions` for the current caller, or `null` if unauthenticated/no profile.                                                                                                             |
-| `requireUser()`             | Throws `unauthenticated` if not signed in.                                                                                                                                                               |
-| `requireConfirmedUser()`    | `requireUser()` + throws `forbidden` if email isn't confirmed.                                                                                                                                           |
-| `requireSessionContext()`   | Signed-in + has a profile + not `is_blocked`; throws otherwise.                                                                                                                                          |
-| `requireVerifiedMember()`   | Strict matrix gate: `verification_status === 'verified' && !access_restricted && !is_blocked`. Sufficient **only** for event creation — see the F4 note above and the example below for booking/invites. |
-| `requireMindsetter()`       | `requireVerifiedMember()` + `account_type === 'mindsetter'`.                                                                                                                                             |
-| `requireStaff(minRole?)`    | Has a `staff_roles` row; pass `'admin'` to require admin specifically (moderator < admin).                                                                                                               |
+| Function                    | Behavior                                                                                                                                                                                                  |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getCurrentUser()`          | Signed-in `User` or `null` (re-validates via `getUser()`).                                                                                                                                                |
+| `getSessionContext()`       | `{ user, profile }` or `null` — optional auth for rendering.                                                                                                                                              |
+| `getStaffRole(userId?)`     | `'admin' \| 'moderator' \| null` for the caller (or a given uid).                                                                                                                                         |
+| `getEffectivePermissions()` | Full `EffectivePermissions` for the current caller, or `null` if unauthenticated/no profile.                                                                                                              |
+| `requireUser()`             | Throws `unauthenticated` if not signed in.                                                                                                                                                                |
+| `requireActiveUser()`       | `requireUser()` + the account has a profile and isn't `is_blocked` (22.12.2026). For every action that changes the caller's own profile, session settings or files; the database refuses the same writes. |
+| `requireConfirmedUser()`    | `requireUser()` + throws `forbidden` if email isn't confirmed.                                                                                                                                            |
+| `requireSessionContext()`   | Signed-in + has a profile + not `is_blocked`; throws otherwise.                                                                                                                                           |
+| `requireVerifiedMember()`   | Strict matrix gate: `verification_status === 'verified' && !access_restricted && !is_blocked`. Sufficient **only** for event creation — see the F4 note above and the example below for booking/invites.  |
+| `requireMindsetter()`       | `requireVerifiedMember()` + `account_type === 'mindsetter'`.                                                                                                                                              |
+| `requireStaff(minRole?)`    | Has a `staff_roles` row; pass `'admin'` to require admin specifically (moderator < admin).                                                                                                                |
 
 `resolvePermissions(profile, staffRole)` (`lib/auth/permissions.ts:46-82`) is the pure
 resolver behind `getEffectivePermissions()` — no Supabase import, so it's unit-testable and

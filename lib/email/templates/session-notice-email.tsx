@@ -34,9 +34,13 @@ export function SessionNoticeEmail({
 }: SessionNoticeEmailComponentProps) {
   const t = getEmailTranslator(locale);
   const values = { name: otherName, when: whenLabel, minutes: durationMin, rating: rating ?? 0 };
-  // Step 2 extras: only the kinds whose copy has a `note` line print it (review text / reason).
+  // Only the kinds whose copy has a `note` line print it (review text / the reason given).
   const noteLine =
-    note && (kind === 'review_received' || kind === 'cancelled_by_admin')
+    note &&
+    (kind === 'review_received' ||
+      kind === 'cancelled_by_admin' ||
+      kind === 'declined' ||
+      kind === 'cancelled')
       ? t(`sessionNotice.${kind}.note`, { note })
       : null;
   const heading = t(`sessionNotice.${kind}.heading`, values);

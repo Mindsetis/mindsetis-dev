@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { staffCan } from '@/lib/admin/permissions';
 import { ActionError } from '@/lib/api/errors';
-import { getStaffRole, requireUser } from '@/lib/auth/guards';
+import { getStaffRole, requireActiveUser } from '@/lib/auth/guards';
 import { createClient } from '@/lib/supabase/server';
 import type { Database } from '@/lib/supabase/types.gen';
 
@@ -13,7 +13,7 @@ import type { Database } from '@/lib/supabase/types.gen';
  *
  * Every cabinet section action — Hero, Social links, the eleven Mindsetter sections, their photo
  * uploads — accepts an optional `targetUserId`. Absent (or the caller's own id), the action works
- * exactly as before: on the caller's own row. Present, it is honoured ONLY for a caller with the
+ * exactly as before: on the caller's own row (refused while the caller's account is blocked). Present, it is honoured ONLY for a caller with the
  * team role with `users.manage` — admin or manager (the admin panel opens the same forms for
  * someone else); anyone else, a moderator included, gets
  * `forbidden`, so a member can never aim a save at another profile by adding the field by hand.
@@ -38,7 +38,7 @@ export type ProfileSubject = {
 export async function resolveProfileSubject(
   targetUserId: string | undefined,
 ): Promise<ProfileSubject> {
-  const user = await requireUser();
+  const user = await requireActiveUser();
   if (!targetUserId || targetUserId === user.id) return { userId: user.id, byAdmin: false };
 
   if (!staffCan(await getStaffRole(user.id), 'users.manage')) {

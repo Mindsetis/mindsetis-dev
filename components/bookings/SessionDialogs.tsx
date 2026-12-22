@@ -346,7 +346,9 @@ function ChangeTimeForm({
               zone: otherZone.replace(/_/g, ' '),
             })
           : null}{' '}
-        {t('change.noteConfirm', { name: personName })}
+        {t(mode === 'suggest' ? 'change.noteConfirmRequest' : 'change.noteConfirm', {
+          name: personName,
+        })}
       </p>
 
       {/* Desktop: the dashed "Not looking for another time?" box; phones get a button below. */}

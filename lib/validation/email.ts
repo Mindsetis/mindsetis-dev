@@ -153,6 +153,8 @@ export const SESSION_NOTICE_KINDS = [
   'follow_up',
   'review_received',
   'cancelled_by_admin',
+  // 22.12.2026: another time suggested for a request that isn't accepted yet.
+  'request_time_proposed',
 ] as const;
 export type SessionNoticeKind = (typeof SESSION_NOTICE_KINDS)[number];
 
@@ -172,11 +174,11 @@ export const sessionNoticeEmailPropsSchema = z.object({
   message: z.string().trim().max(1000).optional(),
   meetingUrl: httpUrlSchema.optional(),
   actionUrl: httpUrlSchema,
-  /** Step 2: the proposed time (`time_proposed`), pre-formatted like `whenLabel`. */
+  /** Step 2: the proposed time (`time_proposed`, `request_time_proposed`), like `whenLabel`. */
   newWhenLabel: z.string().trim().min(1).max(160).optional(),
   /** Step 2: the star rating of a new review (`review_received`). */
   rating: z.number().int().min(1).max(5).optional(),
-  /** Step 2: review text (`review_received`) or the team's reason (`cancelled_by_admin`). */
+  /** Review text (`review_received`) or the reason given (`declined`, `cancelled`, `cancelled_by_admin`). */
   note: z.string().trim().max(1000).optional(),
 });
 export type SessionNoticeEmailProps = z.infer<typeof sessionNoticeEmailPropsSchema>;

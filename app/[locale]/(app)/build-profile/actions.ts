@@ -15,7 +15,7 @@ import { createHash } from 'node:crypto';
 
 import { createAction } from '@/lib/api';
 import { ActionError } from '@/lib/api/errors';
-import { requireUser } from '@/lib/auth/guards';
+import { requireActiveUser } from '@/lib/auth/guards';
 import { sendWelcomeEmail } from '@/lib/auth/send-welcome-email';
 import { notifyTeamProfileWaiting } from '@/lib/moderation/server';
 import { assertWithinRateLimit } from '@/lib/rate-limit';
@@ -67,7 +67,7 @@ async function sendWelcomeEmailBestEffort(
 }
 
 export const saveBuildProfile = createAction(buildProfileSchema, async (input) => {
-  const user = await requireUser();
+  const user = await requireActiveUser();
   const supabase = await createClient();
 
   // `onboarding_step` only ever moves FORWARD — same rule as `saveMemberProfile`: a user already

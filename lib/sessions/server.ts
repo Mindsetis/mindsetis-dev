@@ -204,7 +204,7 @@ export async function hasOpenRequestTo(mindsetterId: string, viewerId: string): 
 
 /** "Tue, 8 Dec 2026, 18:00 (Europe/Kyiv)" — the session time as one person sees it. */
 export function formatSessionWhen(instant: Date, timeZone: string, locale = 'en'): string {
-  const zone = isValidTimeZone(timeZone) ? timeZone : 'UTC';
+  const zone = isValidTimeZone(timeZone) ? canonicalTimeZone(timeZone) : 'UTC';
   const label = new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-GB', {
     timeZone: zone,
     weekday: 'short',
@@ -287,11 +287,11 @@ export async function notifySession(
   options: {
     sendAt?: Date;
     dedupKey?: string;
-    /** `time_proposed`: the suggested start (formatted in the recipient's zone). */
+    /** `time_proposed` / `request_time_proposed`: the suggested start (in the recipient's zone). */
     newStartsAt?: string;
     /** `review_received`: stars. */
     rating?: number;
-    /** `review_received`: review text; `cancelled_by_admin`: the team's reason. */
+    /** `review_received`: review text; `declined` / `cancelled` / `cancelled_by_admin`: the reason. */
     note?: string;
   } = {},
 ): Promise<void> {
@@ -311,7 +311,7 @@ export async function notifySession(
           ? '/dashboard/bookings?tab=requests'
           : kind === 'review_received'
             ? `/mindsetters/${await usernameOf(session.mindsetter_id)}`
-            : kind === 'time_proposed' || kind === 'follow_up'
+            : kind === 'time_proposed' || kind === 'request_time_proposed' || kind === 'follow_up'
               ? `/dashboard/bookings?tab=${bookingsTab}&session=${session.id}`
               : '/dashboard/bookings';
     await enqueueEmail({

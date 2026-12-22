@@ -2,6 +2,7 @@ import 'server-only';
 
 import { requireAdminPermission } from '@/lib/admin/access';
 import { type PagedResult, pagedResult } from '@/lib/admin/search';
+import { canonicalTimeZone } from '@/lib/sessions/slots';
 import { createClient } from '@/lib/supabase/server';
 import type { Database } from '@/lib/supabase/types.gen';
 import { ADMIN_EXPORT_LIMIT } from '@/lib/validation/admin';
@@ -185,7 +186,7 @@ function validZone(zone: string | null | undefined): string | null {
   if (!zone) return null;
   try {
     new Intl.DateTimeFormat('en', { timeZone: zone });
-    return zone;
+    return canonicalTimeZone(zone);
   } catch {
     return null;
   }

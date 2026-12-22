@@ -23,6 +23,7 @@
     "signOut": "Sign out",
     "signingOut": "Signing out…",
     "upgrade": "Upgrade",
+    "upgradeShort": "Upgrade",
     "wizardStep": "Step {current} of {total}"
   },
   "footer": {
@@ -997,7 +998,7 @@
           "name": "Numbers"
         },
         "philosophy": {
-          "description": "One quote that defines how you think.",
+          "description": "One quote that defines how you think. Shown with your Reel Life photos.",
           "name": "My Philosophy"
         },
         "promo": {
@@ -1336,12 +1337,14 @@
         "subject": "{name} couldn’t take your session request",
         "heading": "{name} declined your request",
         "body": "{name} can’t take this session. You’re welcome to pick another time or another Mindsetter.",
+        "note": "Reason: {note}",
         "cta": "Find another time"
       },
       "cancelled": {
         "subject": "Your session with {name} was cancelled",
         "heading": "{name} cancelled the session",
         "body": "The session below won’t take place. The time is free again.",
+        "note": "Reason: {note}",
         "cta": "Open my bookings"
       },
       "reminder_24h": {
@@ -1361,6 +1364,12 @@
         "subject": "{name} suggested another time for your session",
         "heading": "{name} suggested another time",
         "body": "{name} can’t make the current time and suggested a new one. Accept it or decline it — until you answer, nothing changes.",
+        "cta": "Review the new time"
+      },
+      "request_time_proposed": {
+        "subject": "{name} suggested another time for your request",
+        "heading": "{name} suggested another time",
+        "body": "{name} can’t make the time you asked for and suggested a new one. Accept it or decline it — if you don’t answer in time, your request expires on its own.",
         "cta": "Review the new time"
       },
       "time_accepted": {
@@ -1527,8 +1536,13 @@
         "viewProfile": "View profile"
       }
     },
+    "blocked": {
+      "title": "Your account is blocked",
+      "body": "Other people can’t see your page, and you can’t edit your profile or book sessions. If you think this is a mistake, write to us.",
+      "cta": "Contact support"
+    },
     "photoReminder": {
-      "body": "Without a photo, you won't appear in the catalog or search, and you can't send invites or book sessions.",
+      "body": "Without a photo, you won't appear in the catalog or search.",
       "cta": "Add a photo in Basic Info",
       "title": "Add a profile photo"
     },
@@ -1616,9 +1630,10 @@
         },
         "philosophy": {
           "title": "My Philosophy",
-          "editorHint": "Optional. One line you actually live by — it heads your Reel Life section.",
+          "editorHint": "Optional. One line you actually live by — it heads your Reel Life section, so people see it once you have at least {min} Reel Life photos.",
           "empty": "Not added — one line you live by",
-          "filled": "Quote added"
+          "filled": "Quote added",
+          "needsReelLife": "shows once you have {min} Reel Life photos"
         },
         "videoBlog": {
           "editorHint": "Your interview or other video content. Linked to the BUILT NOT BURN page.",
@@ -1842,6 +1857,7 @@
       "meetingLink": "Meeting link",
       "cancelledByMe": "You cancelled this session.",
       "cancelledByOther": "{name} cancelled this session.",
+      "cancelledByTeam": "The Mindsetis team cancelled this session.",
       "declined": "{name} couldn't take this session. You can book another time.",
       "declinedByMe": "You declined this request.",
       "expired": "This request wasn't answered in time.",
@@ -1921,6 +1937,7 @@
       "noteAvailability": "Only times inside the weekly availability are offered.",
       "noteTheirTime": "{name} will see {time} ({zone}).",
       "noteConfirm": "{name} has to confirm the new time before anything changes. Until then the session stays as it is.",
+      "noteConfirmRequest": "{name} has to confirm the new time. If they don’t answer in time, the request expires.",
       "notLooking": "Not looking for another time?",
       "cancelInstead": "Cancel the session",
       "declineInstead": "Decline the request",
@@ -1938,6 +1955,7 @@
       "fromOther": "{name} suggested another time",
       "now": "Now: {when}",
       "expires": "Please answer by {date}. After that the suggestion lapses and the time stays as it is.",
+      "expiresRequest": "Please answer by {date}. After that your request expires.",
       "newTime": "New time",
       "accept": "Accept new time",
       "acceptLabel": "Accept the new time suggested by {name}",
@@ -2283,7 +2301,7 @@
   },
   "memberProfileReadyDialog": {
     "title": "Your Member profile is ready! 🎉",
-    "description": "Your profile is complete and now visible to the rest of the Mindsetis community.",
+    "description": "Your profile is complete. New profiles appear in Explore Mindsetis after our team has reviewed them.",
     "previewProfile": "Preview Profile",
     "continueSetup": "Continue Setup"
   },

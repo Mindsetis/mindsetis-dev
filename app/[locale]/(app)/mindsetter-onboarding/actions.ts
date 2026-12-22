@@ -9,7 +9,7 @@
  * `mindsetter_profiles.is_public`), `roles` is a plain column the caller owns outright —
  * `mindsetter_profiles_insert_own`/`_update_own` RLS (`auth.uid() = id`) already allow this
  * via the normal server client, no service-role needed here. One deliberate exception, scoped to a
- * single row keyed by the caller's own `requireUser()` id: `finalizeMindsetterOnboarding` below
+ * single row keyed by the caller's own `requireActiveUser()` id: `finalizeMindsetterOnboarding` below
  * (section 8/B's resolved decision D1), which flips `account_type` — a staff-only column — once
  * the core wizard is done. See that action's own doc comment for the narrow scope it is held to.
  */
@@ -17,7 +17,7 @@ import { z } from 'zod';
 
 import { createAction } from '@/lib/api';
 import { ActionError } from '@/lib/api/errors';
-import { requireUser } from '@/lib/auth/guards';
+import { requireActiveUser } from '@/lib/auth/guards';
 import { isMindsetterAutoPublishEnabled } from '@/lib/config/mindsetter-publication';
 import { fetchLinkPreview, type LinkPreview } from '@/lib/link-preview';
 import { notifyTeamNewMindsetter, notifyTeamProfileWaiting } from '@/lib/moderation/server';
@@ -158,7 +158,7 @@ export type FetchRoleLinkPreviewResult = {
  * address, manually-revalidated redirects) — lives entirely in `lib/link-preview.ts`; this
  * action is just the authenticated, rate-limited entry point to it.
  *
- * Auth-gated (`requireUser()`) rather than public: this endpoint makes the SERVER fetch an
+ * Auth-gated (`requireActiveUser()`) rather than public: this endpoint makes the SERVER fetch an
  * arbitrary caller-supplied URL, which is exactly the kind of capability that must never be
  * exposed to anonymous callers (open SSRF proxy / anonymous scraping-as-a-service). Rate-limited
  * on top of that as defense-in-depth against a signed-in caller hammering it (e.g. scripted
@@ -167,7 +167,7 @@ export type FetchRoleLinkPreviewResult = {
 export const fetchRoleLinkPreview = createAction(
   roleLinkPreviewRequestSchema,
   async (input): Promise<FetchRoleLinkPreviewResult> => {
-    await requireUser();
+    await requireActiveUser();
     const preview = await fetchLinkPreview(input.url);
     return { preview };
   },
@@ -241,7 +241,7 @@ export const saveHelp = createAction(helpStepSchema.and(profileSubjectFields), a
  * are filled").
  */
 export const saveShine = createAction(shineStepSchema, async () => {
-  const user = await requireUser();
+  const user = await requireActiveUser();
   const supabase = await createClient();
 
   await advanceOnboardingStep(supabase, user.id, SHINE_STEP_ONBOARDING_STEP);
@@ -276,7 +276,7 @@ export type FinalizeMindsetterOnboardingResult = {
  * throws. So, mirroring the narrow, justified service-role precedent in `(auth)/actions.ts`'s
  * `updatePassword` (its `access_restricted`/`verification_deadline` reset), this reaches for the
  * service-role client for exactly ONE update, scoped to `user.id` resolved from the caller's own
- * authenticated session (`requireUser()` — never a client-supplied id), and only after
+ * authenticated session (`requireActiveUser()` — never a client-supplied id), and only after
  * re-reading that same caller's own `mindsetter_profiles.onboarding_step` via the normal
  * (RLS-respecting) server client first. If the core wizard isn't done yet, this returns
  * `{ finalized: false, onboardingStep }` instead of flipping anything — the caller (the congrats
@@ -293,14 +293,14 @@ export type FinalizeMindsetterOnboardingResult = {
 export const finalizeMindsetterOnboarding = createAction(
   finalizeMindsetterOnboardingSchema,
   async (): Promise<FinalizeMindsetterOnboardingResult> => {
-    const user = await requireUser();
+    const user = await requireActiveUser();
     return promoteIfCoreWizardDone(user.id);
   },
 );
 
 /**
  * The guarded `account_type` flip shared by `saveShine` and `finalizeMindsetterOnboarding` —
- * see the latter's doc comment for why it is safe. `userId` must come from `requireUser()`,
+ * see the latter's doc comment for why it is safe. `userId` must come from `requireActiveUser()`,
  * never from client input.
  */
 async function promoteIfCoreWizardDone(
@@ -591,7 +591,7 @@ export const saveVideoBlog = createAction(
 );
 
 export const saveNumbers = createAction(numbersStepSchema, async (input) => {
-  const user = await requireUser();
+  const user = await requireActiveUser();
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -607,7 +607,7 @@ export const saveNumbers = createAction(numbersStepSchema, async (input) => {
 });
 
 export const saveWins = createAction(winsStepSchema, async (input) => {
-  const user = await requireUser();
+  const user = await requireActiveUser();
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -637,7 +637,7 @@ export const saveMyWay = createAction(myWayStepSchema.and(profileSubjectFields),
 });
 
 export const saveFckups = createAction(fckupsStepSchema, async (input) => {
-  const user = await requireUser();
+  const user = await requireActiveUser();
   const supabase = await createClient();
 
   const { error } = await supabase
@@ -653,7 +653,7 @@ export const saveFckups = createAction(fckupsStepSchema, async (input) => {
 });
 
 export const savePhilosophy = createAction(philosophyStepSchema, async (input) => {
-  const user = await requireUser();
+  const user = await requireActiveUser();
   const supabase = await createClient();
 
   const { error } = await supabase.from('mindsetter_profiles').upsert(

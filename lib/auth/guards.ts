@@ -119,6 +119,26 @@ export async function requireUser(): Promise<User> {
   return user;
 }
 
+/**
+ * Require a signed-in user whose account isn't blocked by the team — for every action that changes
+ * the person's own profile or session settings (22.12.2026). The database refuses the same writes
+ * (migration 20261222100000). Actions a blocked person still needs — password, support,
+ * notifications, closing an existing session — stay on `requireUser`.
+ */
+export async function requireActiveUser(): Promise<User> {
+  const ctx = await getSessionContext();
+  if (!ctx) throw new ActionError('unauthenticated', 'You must be signed in to do that.');
+  // Fail closed: `getSessionContext` reports a failed profile read as "no profile".
+  if (!ctx.profile) throw new ActionError('not_found', 'Your profile could not be found.');
+  if (ctx.profile.is_blocked) {
+    throw new ActionError(
+      'forbidden',
+      'Your account is blocked, so changes can’t be saved. Contact support if you think this is a mistake.',
+    );
+  }
+  return ctx.user;
+}
+
 /** Require a signed-in user whose email is confirmed. Throws otherwise. */
 export async function requireConfirmedUser(): Promise<User> {
   const user = await requireUser();

@@ -23,6 +23,7 @@
     "signOut": "Cerrar sesión",
     "signingOut": "Cerrando sesión…",
     "upgrade": "Mejorar cuenta",
+    "upgradeShort": "Mejorar",
     "wizardStep": "Paso {current} de {total}"
   },
   "footer": {
@@ -997,7 +998,7 @@
           "name": "Números"
         },
         "philosophy": {
-          "description": "Una cita que define cómo piensas.",
+          "description": "Una cita que define cómo piensas. Se muestra con tus fotos de Reel Life.",
           "name": "Mi Filosofía"
         },
         "promo": {
@@ -1336,12 +1337,14 @@
         "subject": "{name} no puede aceptar tu solicitud de sesión",
         "heading": "{name} rechazó tu solicitud",
         "body": "{name} no puede hacer esta sesión. Puedes elegir otra hora u otro Mindsetter.",
+        "note": "Motivo: {note}",
         "cta": "Buscar otra hora"
       },
       "cancelled": {
         "subject": "Tu sesión con {name} se canceló",
         "heading": "{name} canceló la sesión",
         "body": "La sesión de abajo no se realizará. El horario vuelve a estar libre.",
+        "note": "Motivo: {note}",
         "cta": "Ver mis reservas"
       },
       "reminder_24h": {
@@ -1361,6 +1364,12 @@
         "subject": "{name} propuso otra hora para tu sesión",
         "heading": "{name} propuso otra hora",
         "body": "{name} no puede a la hora actual y propuso una nueva. Acéptala o recházala: hasta que respondas, no cambia nada.",
+        "cta": "Ver la nueva hora"
+      },
+      "request_time_proposed": {
+        "subject": "{name} propuso otra hora para tu solicitud",
+        "heading": "{name} propuso otra hora",
+        "body": "{name} no puede a la hora que pediste y propuso una nueva. Acéptala o recházala: si no respondes a tiempo, tu solicitud caduca sola.",
         "cta": "Ver la nueva hora"
       },
       "time_accepted": {
@@ -1527,8 +1536,13 @@
         "viewProfile": "Ver perfil"
       }
     },
+    "blocked": {
+      "title": "Tu cuenta está bloqueada",
+      "body": "Los demás no pueden ver tu página y no puedes editar tu perfil ni reservar sesiones. Si crees que es un error, escríbenos.",
+      "cta": "Contactar con soporte"
+    },
     "photoReminder": {
-      "body": "Sin una foto no aparecerás en el catálogo ni en la búsqueda, y no podrás enviar invitaciones ni reservar sesiones.",
+      "body": "Sin una foto no aparecerás en el catálogo ni en la búsqueda.",
       "cta": "Añade una foto en Información básica",
       "title": "Añade una foto de perfil"
     },
@@ -1616,9 +1630,10 @@
         },
         "philosophy": {
           "title": "Mi filosofía",
-          "editorHint": "Opcional. Una frase por la que realmente vives — encabeza tu sección Reel Life.",
+          "editorHint": "Opcional. Una frase por la que realmente vives — encabeza tu sección Reel Life, así que se verá cuando tengas al menos {min} fotos en Reel Life.",
           "empty": "Sin añadir — una frase por la que vives",
-          "filled": "Cita añadida"
+          "filled": "Cita añadida",
+          "needsReelLife": "se verá cuando tengas {min} fotos en Reel Life"
         },
         "videoBlog": {
           "editorHint": "Tu entrevista u otro contenido en vídeo. Enlazado con la página BUILT NOT BURN.",
@@ -1842,6 +1857,7 @@
       "meetingLink": "Enlace de la reunión",
       "cancelledByMe": "Cancelaste esta sesión.",
       "cancelledByOther": "{name} canceló esta sesión.",
+      "cancelledByTeam": "El equipo de Mindsetis canceló esta sesión.",
       "declined": "{name} no pudo aceptar esta sesión. Puedes reservar otro horario.",
       "declinedByMe": "Rechazaste esta solicitud.",
       "expired": "Esta solicitud no se respondió a tiempo.",
@@ -1921,6 +1937,7 @@
       "noteAvailability": "Solo se ofrecen horas dentro de la disponibilidad semanal.",
       "noteTheirTime": "{name} verá las {time} ({zone}).",
       "noteConfirm": "{name} tiene que confirmar la nueva hora antes de que cambie nada. Hasta entonces la sesión se mantiene como está.",
+      "noteConfirmRequest": "{name} tiene que confirmar la nueva hora. Si no responde a tiempo, la solicitud caduca.",
       "notLooking": "¿No buscas otra hora?",
       "cancelInstead": "Cancelar la sesión",
       "declineInstead": "Rechazar la solicitud",
@@ -1938,6 +1955,7 @@
       "fromOther": "{name} ha propuesto otra hora",
       "now": "Ahora: {when}",
       "expires": "Responde antes del {date}. Después la propuesta caduca y la hora se mantiene.",
+      "expiresRequest": "Responde antes del {date}. Después tu solicitud caduca.",
       "newTime": "Nueva hora",
       "accept": "Aceptar nueva hora",
       "acceptLabel": "Aceptar la nueva hora propuesta por {name}",
@@ -2283,7 +2301,7 @@
   },
   "memberProfileReadyDialog": {
     "title": "¡Tu perfil de Miembro está listo! 🎉",
-    "description": "Tu perfil está completo y ahora es visible para el resto de la comunidad de Mindsetis.",
+    "description": "Tu perfil está completo. Los perfiles nuevos aparecen en Explore Mindsetis después de que nuestro equipo los revise.",
     "previewProfile": "Ver perfil",
     "continueSetup": "Continuar configuración"
   },
