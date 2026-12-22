@@ -22,6 +22,8 @@ type ProposalBlockProps = {
   newWhen: string;
   currentWhen: string;
   expiresWhen: string;
+  /** Still a request: with no answer the whole request expires, not just the suggestion. */
+  isRequest: boolean;
   busy: boolean;
   onAccept: () => void;
   onDecline: () => void;
@@ -34,6 +36,7 @@ export function ProposalBlock({
   newWhen,
   currentWhen,
   expiresWhen,
+  isRequest,
   busy,
   onAccept,
   onDecline,
@@ -75,7 +78,9 @@ export function ProposalBlock({
       <div className="flex flex-col gap-1">
         <p className="font-display text-l text-foreground">{newWhen}</p>
         <p className="text-tiny text-muted-foreground">{t('now', { when: currentWhen })}</p>
-        <p className="text-tiny text-muted-foreground">{t('expires', { date: expiresWhen })}</p>
+        <p className="text-tiny text-muted-foreground">
+          {t(isRequest ? 'expiresRequest' : 'expires', { date: expiresWhen })}
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button

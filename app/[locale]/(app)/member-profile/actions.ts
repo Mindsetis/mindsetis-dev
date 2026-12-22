@@ -10,7 +10,7 @@
  */
 import { createAction } from '@/lib/api';
 import { ActionError } from '@/lib/api/errors';
-import { requireUser } from '@/lib/auth/guards';
+import { requireActiveUser } from '@/lib/auth/guards';
 import { resolveAvatarFraming, withAvatarCacheBuster } from '@/lib/profile/avatar-persist';
 import { createClient } from '@/lib/supabase/server';
 import { avatarCropActionFields } from '@/lib/validation/avatar-crop';
@@ -25,7 +25,7 @@ function extensionForMimeType(mimeType: string): string {
 const memberProfileWithCropSchema = memberProfileActionSchema.and(avatarCropActionFields);
 
 export const saveMemberProfile = createAction(memberProfileWithCropSchema, async (input) => {
-  const user = await requireUser();
+  const user = await requireActiveUser();
   const supabase = await createClient();
 
   // 0. Photo re-crop bookkeeping (original path + frame). Checked BEFORE the cropped avatar is

@@ -1592,6 +1592,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      current_account_blocked: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       email_has_confirmed_account: {
         Args: { p_email: string }
         Returns: boolean

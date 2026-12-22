@@ -40,6 +40,13 @@ export async function getSectionSummaryBuilder(
 
     const summary: SectionSummary = summaries[section.key] ?? { count: 0, names: [] };
     const filled = t(`sections.${section.key}.filled`, { count: summary.count });
+    // The quote is drawn inside Reel Life, which appears only from this many photos on.
+    if (
+      section.key === 'philosophy' &&
+      (summaries.reelLife?.count ?? 0) < MIN_REEL_LIFE_PHOTOS_TO_DISPLAY
+    ) {
+      return `${filled} · ${t('sections.philosophy.needsReelLife', { min: MIN_REEL_LIFE_PHOTOS_TO_DISPLAY })}`;
+    }
     // Up to three example labels, matching the Figma cards ("… · Founder, Entrepreneur, Speaker").
     // Sections whose items have no short label contribute none and show the count alone.
     return summary.names.length > 0

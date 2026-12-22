@@ -38,6 +38,8 @@ export type CabinetProfile = {
   lastName: string | null;
   avatarUrl: string | null;
   isVerified: boolean;
+  /** The team blocked this account: read-only cabinet with an explanation at the top. */
+  isBlocked: boolean;
   /** Release-1 F4 — staff-only waiver of the "photo required" rule; see
    * `supabase/migrations/20260920101855_profiles_photo_requirement_waiver.sql`. Drives the
    * cabinet's persistent no-photo reminder banner (hidden once `avatarUrl` or this is set). */
@@ -124,7 +126,7 @@ export async function loadProfileOverview({
     supabase
       .from('profiles')
       .select(
-        'full_name, last_name, username, avatar_url, country_code, city_geoname_id, languages, bio, company, role, industries, industry_custom, socials, photo_requirement_waived',
+        'full_name, last_name, username, avatar_url, country_code, city_geoname_id, languages, bio, company, role, industries, industry_custom, socials, photo_requirement_waived, is_blocked',
       )
       .eq('id', userId)
       .maybeSingle(),
@@ -195,6 +197,7 @@ export async function loadProfileOverview({
     lastName: profile.last_name,
     avatarUrl: profile.avatar_url,
     isVerified,
+    isBlocked: profile.is_blocked,
     photoRequirementWaived: profile.photo_requirement_waived,
     mindsetterOnboardingStep: mindsetterProfile ? (mindsetterProfile.onboarding_step ?? 0) : null,
     completeness,

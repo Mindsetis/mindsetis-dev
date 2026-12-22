@@ -435,6 +435,7 @@ export function BookingRow({
               newWhen={whenOf(proposal.startsAt)}
               currentWhen={whenOf(item.startsAt)}
               expiresWhen={whenOf(proposal.expiresAt)}
+              isRequest={item.status === 'requested'}
               busy={busy === 'withdraw'}
               onAccept={() => setDialog('proposalAccept')}
               onDecline={() => setDialog('proposalDecline')}
@@ -542,9 +543,11 @@ export function BookingRow({
 
           {status === 'cancelled' ? (
             <p className="text-tiny text-muted-foreground">
-              {item.cancelledByMe
+              {item.cancelledBy === 'me'
                 ? t('details.cancelledByMe')
-                : t('details.cancelledByOther', { name: personName })}
+                : item.cancelledBy === 'team'
+                  ? t('details.cancelledByTeam')
+                  : t('details.cancelledByOther', { name: personName })}
             </p>
           ) : null}
           {status === 'declined' ? (

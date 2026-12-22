@@ -83,6 +83,7 @@ export default async function Header({ variant = 'full' }: HeaderProps) {
     // backs on that existing query instead of running a second one (see `lib/auth/cta-state.ts`'s
     // doc comment, "WHY TWO EXPORTS").
     onboarding_step: number | null;
+    is_blocked: boolean;
   } | null = null;
 
   let mindsetterStep: number | null = null;
@@ -98,7 +99,7 @@ export default async function Header({ variant = 'full' }: HeaderProps) {
       supabase
         .from('profiles')
         .select(
-          'username, account_type, avatar_url, full_name, verification_status, onboarding_step',
+          'username, account_type, avatar_url, full_name, verification_status, onboarding_step, is_blocked',
         )
         .eq('id', user.id)
         .maybeSingle(),
@@ -124,7 +125,9 @@ export default async function Header({ variant = 'full' }: HeaderProps) {
   // `guest` is unreachable here (falls through to the `user ? null : …` branch below instead) —
   // this only ever resolves to one of the signed-in states, all reusing the same `profile` row
   // `AccountMenu` needs.
-  const ctaState = profile ? ctaStateFromProfile(true, profile, mindsetterStep) : null;
+  // A blocked account gets no CTA: every one of them leads to a form it can't save.
+  const ctaState =
+    profile && !profile.is_blocked ? ctaStateFromProfile(true, profile, mindsetterStep) : null;
 
   return (
     <header className="sticky top-0 z-40 bg-card">
@@ -236,9 +239,12 @@ export default async function Header({ variant = 'full' }: HeaderProps) {
                 <MindsetterWizardHeaderSlot>
                   <UpgradeToMindsetterTrigger
                     size="sm"
+                    aria-label={t('upgrade')}
                     className="rounded-[8px] px-3 text-sm lg:h-14 lg:rounded-lg lg:px-5 lg:text-base"
                   >
-                    {t('upgrade')}
+                    {/* Shortened below `lg`: the Spanish label ran past the 375px row (22.12.2026). */}
+                    <span className="lg:hidden">{t('upgradeShort')}</span>
+                    <span className="hidden lg:inline">{t('upgrade')}</span>
                   </UpgradeToMindsetterTrigger>
                 </MindsetterWizardHeaderSlot>
               ) : null}

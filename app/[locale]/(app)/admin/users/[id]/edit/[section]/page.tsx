@@ -56,7 +56,9 @@ export default async function AdminEditSectionPage({ params }: AdminEditSectionP
           min: MIN_REEL_LIFE_PHOTOS_TO_DISPLAY,
           max: MAX_REEL_LIFE_PHOTOS,
         })
-      : tSection('editorHint');
+      : section.key === 'philosophy'
+        ? tSection('editorHint', { min: MIN_REEL_LIFE_PHOTOS_TO_DISPLAY })
+        : tSection('editorHint');
 
   return (
     <div className="flex flex-col gap-6">

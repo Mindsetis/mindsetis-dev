@@ -7,6 +7,7 @@ import { pageTitle } from '@/i18n/page-metadata';
 import { requireMindsetterCabinet } from '@/lib/profile/cabinet';
 import { nextSectionHref } from '@/lib/profile/completeness';
 import { createClient } from '@/lib/supabase/server';
+import { MIN_REEL_LIFE_PHOTOS_TO_DISPLAY } from '@/lib/validation/mindsetter';
 
 type SectionPageProps = {
   params: Promise<{ locale: string }>;
@@ -43,7 +44,11 @@ export default async function DashboardPhilosophySectionPage({ params }: Section
     .maybeSingle();
 
   return (
-    <SectionEditorShell sectionKey="philosophy" title={t('title')} description={t('editorHint')}>
+    <SectionEditorShell
+      sectionKey="philosophy"
+      title={t('title')}
+      description={t('editorHint', { min: MIN_REEL_LIFE_PHOTOS_TO_DISPLAY })}
+    >
       <PhilosophyForm
         initialPhilosophy={mindsetterProfile?.philosophy}
         initialPhilosophyAuthor={mindsetterProfile?.philosophy_author}
