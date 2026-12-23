@@ -28,6 +28,12 @@ import {
 } from '@/lib/catalog/types';
 import { createClient } from '@/lib/supabase/server';
 
+/**
+ * The three intro cards (Book 1-on-1 Sessions / Join Events / Who else in community) are hidden for
+ * now (owner, 23.12.2026). Set to true to show them again on the All tab.
+ */
+const SHOW_PROMO_BLOCKS: boolean = false;
+
 type ExplorePageProps = {
   params: Promise<{ locale: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -117,7 +123,7 @@ export default async function ExplorePage({ params, searchParams }: ExplorePageP
         ) : null}
       </header>
 
-      {tab === 'all' ? <PromoBlocks /> : null}
+      {SHOW_PROMO_BLOCKS && tab === 'all' ? <PromoBlocks /> : null}
 
       <div className="flex flex-col gap-6">
         <CatalogTabs tab={tab} filters={filters} />
